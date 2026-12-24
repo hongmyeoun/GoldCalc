@@ -6,11 +6,9 @@ import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGrid
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGridDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassive
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassiveNode
-import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharCard
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharEngravings
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharEquipment
-import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharGem
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharSkill
 import com.hongmyeoun.goldcalc.model.lostArkApi.SearchedCharacterDetail
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGrid
@@ -68,9 +66,9 @@ class ProfileVM @Inject constructor(
             townName = charDetail.townName,
             characterImage = charDetail.characterImage,
             avatarImage = avatarImage,
-            evolutionLevel = arkPassive?.points?.get(0)?.value ?: 0,
-            enlightenmentLevel = arkPassive?.points?.get(1)?.value ?: 0,
-            leapLevel = arkPassive?.points?.get(2)?.value ?: 0
+            evolutionLevel = arkPassive?.stats?.getOrNull(0)?.point ?: 0,
+            enlightenmentLevel = arkPassive?.stats?.getOrNull(1)?.point ?: 0,
+            leapLevel = arkPassive?.stats?.getOrNull(2)?.point ?: 0
         )
         saveCharacter(character)
     }
@@ -123,11 +121,9 @@ class ProfileVM @Inject constructor(
             _characterDetail.value = getCharDetail(charName)
             _engravings.value = getCharEngravings(charName)
             _equipments.value = getCharEquipment(charName)
-            _gems.value = getCharGem(charName)
-            getCharCard(charName)?.let { (cards, effects) ->
-                _cards.value = cards
-                _cardsEffects.value = effects
-            }
+            _gems.value = null
+            _cards.value = null
+            _cardsEffects.value = null
             _skills.value = getCharSkill(charName)
             _arkPassive.value = getCharArkPassive(charName)
             _arkPassiveNode.value = getCharArkPassiveNode(charName)

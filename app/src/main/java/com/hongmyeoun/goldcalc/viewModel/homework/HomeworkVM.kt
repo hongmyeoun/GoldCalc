@@ -143,9 +143,9 @@ class HomeworkVM @Inject constructor(
                 townLevel = characterDetail.townLevel,
                 townName = characterDetail.townName,
                 characterImage = characterDetail.characterImage,
-                evolutionLevel = arkPassive.points[0].value,
-                enlightenmentLevel = arkPassive.points[1].value,
-                leapLevel = arkPassive.points[2].value
+                evolutionLevel = arkPassive.stats?.getOrNull(0)?.point ?: 0,
+                enlightenmentLevel = arkPassive.stats?.getOrNull(1)?.point ?: 0,
+                leapLevel = arkPassive.stats?.getOrNull(2)?.point ?: 0
             )
             characterRepository.update(newDetail)
         }

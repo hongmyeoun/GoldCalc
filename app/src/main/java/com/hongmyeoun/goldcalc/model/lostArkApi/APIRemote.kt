@@ -11,23 +11,18 @@ import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridDetail
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveDetail
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveNode
-import com.hongmyeoun.goldcalc.model.profile.card.CardDetail
-import com.hongmyeoun.goldcalc.model.profile.card.CardEffects
-import com.hongmyeoun.goldcalc.model.profile.card.Cards
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravings
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravingsDetail
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.model.profile.equipment.EquipmentDetail
-import com.hongmyeoun.goldcalc.model.profile.gem.Gem
-import com.hongmyeoun.goldcalc.model.profile.gem.GemDetail
 import com.hongmyeoun.goldcalc.model.profile.skills.CombatSkillsDetail
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import java.io.IOException
 
 object APIRemote {
     private val API_KEY = BuildConfig.API_KEY
@@ -64,8 +59,9 @@ object APIRemote {
                     // 실패 처리
                     Pair(null, ErrorMessage.serverError(response.code()))
                 }
-            } catch (e: IOException) {
-                // 네트워크 오류 처리
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // 네트워크 또는 파싱 오류 처리
                 Pair(null, NetworkConfig.NETWORK_ERROR)
             }
         }
@@ -95,7 +91,8 @@ object APIRemote {
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -114,48 +111,8 @@ object APIRemote {
                 } else {
                     null
                 }
-            } catch (e: IOException) {
-                null
-            }
-        }
-    }
-
-    suspend fun getCharGem(characterName: String): List<Gem>? {
-        return withContext(Dispatchers.IO) {
-            try {
-                val response = lostArkApiService.getCharacterGem(characterName).execute()
-                if (response.isSuccessful) {
-                    val gemList = response.body()
-                    gemList?.let {
-                        val characterGemDetail = GemDetail(it)
-                        val gems = characterGemDetail.getCharacterGemDetails()
-                        return@withContext gems.sortedByDescending<Gem, Int> { gem -> gem.level }
-                    }
-                } else {
-                    null
-                }
-            } catch (e: IOException) {
-                null
-            }
-        }
-    }
-
-    suspend fun getCharCard(characterName: String): Pair<List<Cards>, List<CardEffects>>? {
-        return withContext(Dispatchers.IO) {
-            try {
-                val response = lostArkApiService.getCharacterCard(characterName).execute()
-                if (response.isSuccessful) {
-                    val gemList = response.body()
-                    gemList?.let {
-                        val cardDetail = CardDetail(it)
-                        val cards = cardDetail.getCardsDetails()
-                        val effects = cardDetail.getCardEffects()
-                        return@withContext Pair(cards, effects)
-                    }
-                } else {
-                    null
-                }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -175,7 +132,8 @@ object APIRemote {
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -190,12 +148,13 @@ object APIRemote {
                     engravings?.let {
                         val skillEngravingDetail = SkillEngravingsDetail(engravings)
                         val detailedEngravings = skillEngravingDetail.getEngravingsDetail()
-                        return@withContext detailedEngravings.sortedWith(compareByDescending<SkillEngravings> { it.awakenEngravingsPoint != null }.thenBy { it.awakenEngravingsPoint })
+                        return@withContext detailedEngravings
                     }
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -213,7 +172,8 @@ object APIRemote {
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -226,18 +186,14 @@ object APIRemote {
                 if (response.isSuccessful) {
                     val arkPassive = response.body()
                     arkPassive?.let {
-                        if (arkPassive.effects.isNotEmpty()) {
-                            val arkPassiveDetail = ArkPassiveDetail(arkPassive)
-
-                            return@withContext arkPassiveDetail.getArkPassiveDetail()
-                        } else {
-                            return@withContext null
-                        }
+                        val arkPassiveDetail = ArkPassiveDetail(arkPassive)
+                        return@withContext arkPassiveDetail.getArkPassiveDetail()
                     }
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -255,7 +211,8 @@ object APIRemote {
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -274,7 +231,8 @@ object APIRemote {
                 } else {
                     null
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 null
             }
         }
@@ -294,4 +252,3 @@ object APIRemote {
         return value.replace(",", "").toDouble()
     }
 }
-
