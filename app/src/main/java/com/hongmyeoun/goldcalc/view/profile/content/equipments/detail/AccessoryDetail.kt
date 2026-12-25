@@ -97,7 +97,6 @@ private fun DetailUI(
         EquipmentIcon(
             accessory = accessory,
             viewModel = viewModel,
-            isArkPassive = isArkPassive,
         )
         Spacer(modifier = Modifier.width(8.dp))
 

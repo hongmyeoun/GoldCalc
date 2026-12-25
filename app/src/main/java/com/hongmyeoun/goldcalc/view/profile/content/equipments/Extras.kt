@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Divider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +27,6 @@ import com.hongmyeoun.goldcalc.model.common.extractTextFromFontTag
 import com.hongmyeoun.goldcalc.model.common.htmlStyledText
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.NO_BRACELET
-import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
 import com.hongmyeoun.goldcalc.model.profile.equipment.Bracelet
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
@@ -51,35 +50,9 @@ fun Extra(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ExtraBracelet(
-            modifier = Modifier.weight(1.5f),
+            modifier = Modifier.fillMaxWidth(),
             characterEquipment = characterEquipment,
             viewModel = viewModel,
-        )
-
-        Divider(
-            modifier = Modifier
-                .height(50.dp)
-                .width(1.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-
-        ExtraElixir(
-            modifier = Modifier.weight(1f),
-            characterEquipment = characterEquipment,
-            viewModel = viewModel,
-        )
-
-        Divider(
-            modifier = Modifier
-                .height(50.dp)
-                .width(1.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-
-        ExtraTrans(
-            modifier = Modifier.weight(1f),
-            characterEquipment = characterEquipment,
-            viewModel = viewModel
         )
     }
 }
@@ -94,7 +67,9 @@ fun ExtraBracelet(
     val bracelet = characterEquipment.filterIsInstance<Bracelet>()
 
     Column(
-        modifier = modifier.noRippleClickable { viewModel.onBraClicked() }
+        modifier = modifier
+            .padding(start = 16.dp, end = 16.dp)
+            .noRippleClickable { viewModel.onBraClicked() }
     ) {
         Text(
             text = EquipmentConsts.BRACELET,
@@ -177,72 +152,6 @@ fun ExtraBracelet(
                 Text(
                     text = NO_BRACELET,
                     style = titleTextStyle(fontSize = 15.sp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ExtraElixir(
-    modifier: Modifier,
-    characterEquipment: List<CharacterItem>,
-    viewModel: EquipmentVM
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = Profile.ELIXIR,
-            style = titleTextStyle()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "${Profile.TOTAL} ${viewModel.sumElixirLevel(characterEquipment)}",
-                    style = normalTextStyle()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                TextChip(
-                    text = viewModel.elixirSetOption(characterEquipment),
-                    customRoundedCornerSize = 8.dp,
-                    borderless = true
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ExtraTrans(
-    modifier: Modifier,
-    characterEquipment: List<CharacterItem>,
-    viewModel: EquipmentVM
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = Profile.TRANSCENDENT,
-            style = titleTextStyle()
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "${Profile.TOTAL} ${viewModel.sumTransLevel(characterEquipment)}",
-                    style = normalTextStyle()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                TextChip(
-                    text = "${Profile.AVG} ${viewModel.avgTransLevel(characterEquipment)}단계",
-                    customRoundedCornerSize = 8.dp,
-                    borderless = true
                 )
             }
         }

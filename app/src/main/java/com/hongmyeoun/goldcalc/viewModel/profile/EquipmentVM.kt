@@ -6,36 +6,42 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.util.fastSumBy
 import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_ABILLITY_STONE_ICON
+import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_BELT_ICON
+import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_BRACER_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_BRACELET_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_CHEST_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_EARRINGS_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_GLOVES_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_HEAD_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_NECKLACE_ICON
+import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_ORB_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_PANTS_ICON
+import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_RELIC_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_RINGS_ICON
+import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_SEAL_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_SHOULDER_ICON
 import com.hongmyeoun.goldcalc.model.constants.NetworkConfig.Companion.NO_WEAPON_ICON
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.ABILITY_STONE
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.BELT
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.BRACER
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.BRACELET
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.CHEST
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.EARRINGS
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.GLOVES
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.HEAD
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.NECKLACE
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.ORB
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.PANTS
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.RELIC_ITEM
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.RING
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.SEAL
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.SHOULDER
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.WEAPON
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
 import com.hongmyeoun.goldcalc.model.profile.equipment.BraceletEffects
-import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterAccessory
-import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterEquipment
-import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.model.profile.equipment.GrindEffects
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG
 import com.hongmyeoun.goldcalc.ui.theme.AncientColor
@@ -53,23 +59,13 @@ import com.hongmyeoun.goldcalc.ui.theme.RareBG
 import com.hongmyeoun.goldcalc.ui.theme.RareTextColor
 import com.hongmyeoun.goldcalc.ui.theme.RedQual
 import com.hongmyeoun.goldcalc.ui.theme.RelicBG
-import com.hongmyeoun.goldcalc.ui.theme.RelicColor
 import com.hongmyeoun.goldcalc.ui.theme.RelicTextColor
 import com.hongmyeoun.goldcalc.ui.theme.UncommonBG
 import com.hongmyeoun.goldcalc.ui.theme.UncommonColor
-import com.hongmyeoun.goldcalc.ui.theme.YellowQual
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class EquipmentVM(characterEquipment: List<CharacterItem>) : ViewModel() {
-    private val _accessoryAvgQuality = MutableStateFlow(0.0)
-    val accessoryAvgQuality: StateFlow<Double> = _accessoryAvgQuality
-
-    private val _setOption = MutableStateFlow(EquipmentConsts.NO_SETTING)
-    val setOption: StateFlow<String> = _setOption
-
-    private val _totalCombatStat = MutableStateFlow(0)
-    val totalCombatStat: StateFlow<Int> = _totalCombatStat
+class EquipmentVM : ViewModel() {
 
     private val _showAccDialog = MutableStateFlow(false)
     val showAccDialog: StateFlow<Boolean> = _showAccDialog
@@ -89,51 +85,6 @@ class EquipmentVM(characterEquipment: List<CharacterItem>) : ViewModel() {
 
     fun onBraClicked() {
         _showBraDialog.value = true
-    }
-
-    init {
-        _accessoryAvgQuality.value = getAccessoryAvgQuality(characterEquipment)
-    }
-
-    private fun getAccessoryAvgQuality(equipment: List<CharacterItem>): Double {
-        val accessoryTotalQuality = equipment.filterIsInstance<CharacterAccessory>().map { it.itemQuality }
-        return if (accessoryTotalQuality.isNotEmpty()) accessoryTotalQuality.average() else 0.0
-    }
-
-    fun sumElixirLevel(equipment: List<CharacterItem>): Int {
-        val sumFirst = equipment.filterIsInstance<CharacterEquipment>()
-            .fastSumBy {
-                if (it.elixirFirstLevel.isNotEmpty()) {
-                    it.elixirFirstLevel.toInt()
-                } else {
-                    0
-                }
-            }
-
-        val sumSecond = equipment.filterIsInstance<CharacterEquipment>()
-            .fastSumBy {
-                if (it.elixirSecondLevel.isNotEmpty()) {
-                    it.elixirSecondLevel.toInt()
-                } else {
-                    0
-                }
-            }
-        return sumFirst + sumSecond
-    }
-
-    fun elixirSetOption(equipment: List<CharacterItem>): String {
-        val setOption = equipment.filterIsInstance<CharacterEquipment>().filter { it.type == "투구" }.map { it.elixirSetOption }
-        return if (setOption.isEmpty()) EquipmentConsts.NO_SETTING else setOption[0]
-    }
-
-    fun sumTransLevel(equipment: List<CharacterItem>): Int {
-        return equipment.filterIsInstance<CharacterEquipment>().fastSumBy { if (it.transcendenceTotal.isNotEmpty()) it.transcendenceTotal.toInt() else 0 }
-    }
-
-    fun avgTransLevel(equipment: List<CharacterItem>): String {
-        val sumLevel = equipment.filterIsInstance<CharacterEquipment>().fastSumBy { if (it.transcendenceLevel.isNotEmpty()) it.transcendenceLevel.toInt() else 0 }
-        val avg = sumLevel.toDouble() / 6.0
-        return "%.1f".format(avg)
     }
 
     fun getItemBG(grade: String): Brush {
@@ -159,32 +110,6 @@ class EquipmentVM(characterEquipment: List<CharacterItem>) : ViewModel() {
             else -> UncommonColor
         }
         return itemBG
-    }
-
-    fun getQualityColor(quality: String): Color {
-        return if (quality.toInt() >= 100) {
-            OrangeQual
-        } else if (quality.toInt() in 90 until 100) {
-            PurpleQual
-        } else if (quality.toInt() in 70 until 90) {
-            BlueQual
-        } else if (quality.toInt() in 30 until 70) {
-            GreenQual
-        } else if (quality.toInt() in 10 until 30) {
-            YellowQual
-        } else {
-            RedQual
-        }
-    }
-
-    fun getElixirColor(level: String): Color {
-        return when (level.toInt()) {
-            5 -> RelicColor
-            4 -> OrangeQual
-            3 -> PurpleQual
-            2 -> BlueQual
-            else -> GreenQual
-        }
     }
 
     fun getStoneColor(level: String): Color {
@@ -268,13 +193,18 @@ class EquipmentVM(characterEquipment: List<CharacterItem>) : ViewModel() {
             SHOULDER -> NO_SHOULDER_ICON
             CHEST -> NO_CHEST_ICON
             PANTS -> NO_PANTS_ICON
+            BELT -> NO_BELT_ICON
             GLOVES -> NO_GLOVES_ICON
             WEAPON -> NO_WEAPON_ICON
+            BRACER -> NO_BRACER_ICON
             NECKLACE -> NO_NECKLACE_ICON
             EARRINGS -> NO_EARRINGS_ICON
             RING -> NO_RINGS_ICON
-            ABILITY_STONE -> NO_ABILLITY_STONE_ICON
             BRACELET -> NO_BRACELET_ICON
+            ORB -> NO_ORB_ICON
+            SEAL -> NO_SEAL_ICON
+            RELIC_ITEM -> NO_RELIC_ICON
+            ABILITY_STONE -> NO_ABILLITY_STONE_ICON
             else -> NO_HEAD_ICON
         }
     }

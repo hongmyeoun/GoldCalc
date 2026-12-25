@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -17,7 +16,6 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
-import com.hongmyeoun.goldcalc.model.profile.equipment.AbilityStone
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterAccessory
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.ui.theme.RedQual
@@ -31,21 +29,19 @@ import com.hongmyeoun.goldcalc.viewModel.profile.EquipmentVM
 fun Accessory(
     modifier: Modifier,
     characterEquipment: List<CharacterItem>,
-    viewModel: EquipmentVM,
-    isArkPassive: Boolean
+    viewModel: EquipmentVM
 ) {
     Column(
         modifier = modifier
             .noRippleClickable { viewModel.onAccClicked() }
     ) {
         val accessory = characterEquipment.filterIsInstance<CharacterAccessory>()
-        val abilityStone = characterEquipment.filterIsInstance<AbilityStone>()
 
+        // 1. 목걸이
         if (accessory.find { it.type == EquipmentConsts.NECKLACE } != null) {
             AccessoryUI(
                 accessory = accessory.find { it.type == EquipmentConsts.NECKLACE }!!,
-                viewModel = viewModel,
-                isArkPassive = isArkPassive
+                viewModel = viewModel
             )
         } else {
             EquipmentIcon(
@@ -54,28 +50,15 @@ fun Accessory(
             )
         }
 
-        if (accessory.find { it.type == EquipmentConsts.EARRINGS } != null) {
-            if (accessory.filter { it.type == EquipmentConsts.EARRINGS }.size == 1) {
+        // 2. 귀걸이 (2개)
+        val earrings = accessory.filter { it.type == EquipmentConsts.EARRINGS }
+        repeat(2) { index ->
+            if (earrings.size > index) {
                 AccessoryUI(
-                    accessory = accessory.find { it.type == EquipmentConsts.EARRINGS }!!,
-                    viewModel = viewModel,
-                    isArkPassive = isArkPassive
-                )
-                EquipmentIcon(
-                    type = EquipmentConsts.EARRINGS,
+                    accessory = earrings[index],
                     viewModel = viewModel
                 )
-            } else if (accessory.filter { it.type == EquipmentConsts.EARRINGS }.size == 2) {
-                accessory.filter { it.type == EquipmentConsts.EARRINGS }.forEach {
-                    AccessoryUI(
-                        accessory = it,
-                        viewModel = viewModel,
-                        isArkPassive = isArkPassive
-                    )
-                }
-            }
-        } else {
-            repeat(2) {
+            } else {
                 EquipmentIcon(
                     type = EquipmentConsts.EARRINGS,
                     viewModel = viewModel
@@ -83,28 +66,15 @@ fun Accessory(
             }
         }
 
-        if (accessory.find { it.type == EquipmentConsts.RING } != null) {
-            if (accessory.filter { it.type == EquipmentConsts.RING }.size == 1) {
+        // 3. 반지 (2개)
+        val rings = accessory.filter { it.type == EquipmentConsts.RING }
+        repeat(2) { index ->
+            if (rings.size > index) {
                 AccessoryUI(
-                    accessory = accessory.find { it.type == EquipmentConsts.RING }!!,
-                    viewModel = viewModel,
-                    isArkPassive = isArkPassive
-                )
-                EquipmentIcon(
-                    type = EquipmentConsts.RING,
+                    accessory = rings[index],
                     viewModel = viewModel
                 )
-            } else if (accessory.filter { it.type == EquipmentConsts.RING }.size == 2) {
-                accessory.filter { it.type == EquipmentConsts.RING }.forEach {
-                    AccessoryUI(
-                        accessory = it,
-                        viewModel = viewModel,
-                        isArkPassive = isArkPassive
-                    )
-                }
-            }
-        } else {
-            repeat(2) {
+            } else {
                 EquipmentIcon(
                     type = EquipmentConsts.RING,
                     viewModel = viewModel
@@ -112,14 +82,54 @@ fun Accessory(
             }
         }
 
-        if (abilityStone.find { it.type == EquipmentConsts.ABILITY_STONE } != null) {
-            AbilityStoneUI(
-                abilityStone = abilityStone.find { it.type == EquipmentConsts.ABILITY_STONE }!!,
+        // 4. 팔찌
+        if (accessory.find { it.type == EquipmentConsts.BRACELET } != null) {
+            AccessoryUI(
+                accessory = accessory.find { it.type == EquipmentConsts.BRACELET }!!,
                 viewModel = viewModel
             )
         } else {
             EquipmentIcon(
-                type = EquipmentConsts.ABILITY_STONE,
+                type = EquipmentConsts.BRACELET,
+                viewModel = viewModel
+            )
+        }
+
+        // 5. 보주
+        if (accessory.find { it.type == EquipmentConsts.ORB } != null) {
+            AccessoryUI(
+                accessory = accessory.find { it.type == EquipmentConsts.ORB }!!,
+                viewModel = viewModel
+            )
+        } else {
+            EquipmentIcon(
+                type = EquipmentConsts.ORB,
+                viewModel = viewModel
+            )
+        }
+
+        // 6. 인장
+        if (accessory.find { it.type == EquipmentConsts.SEAL } != null) {
+            AccessoryUI(
+                accessory = accessory.find { it.type == EquipmentConsts.SEAL }!!,
+                viewModel = viewModel
+            )
+        } else {
+            EquipmentIcon(
+                type = EquipmentConsts.SEAL,
+                viewModel = viewModel
+            )
+        }
+
+        // 7. 성물
+        if (accessory.find { it.type == EquipmentConsts.RELIC_ITEM } != null) {
+            AccessoryUI(
+                accessory = accessory.find { it.type == EquipmentConsts.RELIC_ITEM }!!,
+                viewModel = viewModel
+            )
+        } else {
+            EquipmentIcon(
+                type = EquipmentConsts.RELIC_ITEM,
                 viewModel = viewModel
             )
         }
@@ -129,26 +139,16 @@ fun Accessory(
 @Composable
 fun AccessoryUI(
     accessory: CharacterAccessory,
-    viewModel: EquipmentVM,
-    isArkPassive: Boolean
+    viewModel: EquipmentVM
 ) {
-    val offsetValue = if (isArkPassive) (-6).dp else 0.dp
-    val arkPassiveOffsetValue = if (isArkPassive) Modifier.offset(x = (-8).dp, y = (-8).dp) else Modifier
-
     Row {
         EquipmentIcon(
             accessory = accessory,
-            viewModel = viewModel,
-            isArkPassive = isArkPassive,
-            modifier = arkPassiveOffsetValue
+            viewModel = viewModel
         )
         Spacer(modifier = Modifier.width(4.dp))
 
-
-        Column(
-            modifier = Modifier
-                .offset(x = offsetValue)
-        ) {
+        Column {
             UpgradeQualityRow(
                 viewModel = viewModel,
                 grade = accessory.grade
@@ -161,47 +161,6 @@ fun AccessoryUI(
                 )
             }
         }
-    }
-    Spacer(modifier = Modifier.height(4.dp))
-}
-
-@Composable
-fun AbilityStoneUI(
-    abilityStone: AbilityStone,
-    viewModel: EquipmentVM
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        EquipmentIcon(
-            abilityStone = abilityStone,
-            viewModel = viewModel
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-
-        Column(
-            horizontalAlignment = Alignment.Start,
-        ) {
-            EngravingStr(
-                viewModel = viewModel,
-                engravingName = abilityStone.engraving1Op,
-                engravingLv = abilityStone.engraving1Lv
-            )
-
-            EngravingStr(
-                viewModel = viewModel,
-                engravingName = abilityStone.engraving2Op,
-                engravingLv = abilityStone.engraving2Lv
-            )
-
-            EngravingStr(
-                viewModel = viewModel,
-                engravingName = abilityStone.engraving3Op,
-                engravingLv = abilityStone.engraving3Lv,
-                isLast = true
-            )
-        }
-
     }
     Spacer(modifier = Modifier.height(4.dp))
 }

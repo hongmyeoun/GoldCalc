@@ -5,32 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.R
-import com.hongmyeoun.goldcalc.model.constants.NetworkConfig
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
 import com.hongmyeoun.goldcalc.model.profile.equipment.AbilityStone
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterAccessory
 import com.hongmyeoun.goldcalc.ui.theme.BlackTransBG
-import com.hongmyeoun.goldcalc.ui.theme.ImageBG
 import com.hongmyeoun.goldcalc.view.common.TextChip
-import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.viewModel.profile.EquipmentVM
 
 
@@ -39,7 +33,6 @@ import com.hongmyeoun.goldcalc.viewModel.profile.EquipmentVM
 fun EquipmentIcon(
     accessory: CharacterAccessory,
     viewModel: EquipmentVM,
-    isArkPassive: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -103,35 +96,8 @@ fun EquipmentIcon(
                     }
                 }
 
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .align(Alignment.BottomCenter),
-                    progress = accessory.itemQuality * 0.01f,
-                    color = viewModel.getQualityColor(accessory.itemQuality.toString()),
-                    trackColor = ImageBG
-                )
 
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter),
-                    text = "${accessory.itemQuality}",
-                    style = normalTextStyle(),
-                    textAlign = TextAlign.Center
-                )
             }
-        }
-
-        if (isArkPassive) {
-            GlideImage(
-                modifier = Modifier
-                    .size(72.dp),
-                model = NetworkConfig.ARK_PASSIVE_ACC,
-                contentDescription = "악세 테두리",
-            )
         }
     }
 }

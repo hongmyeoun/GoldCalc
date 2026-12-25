@@ -6,18 +6,22 @@ object EquipmentConsts {
     const val CHEST = "상의"
     const val PANTS = "하의"
     const val GLOVES = "장갑"
-    const val SHOULDER = "어깨"
-    val EQUIPMENT_LIST = listOf(WEAPON, HEAD, CHEST, PANTS, GLOVES, SHOULDER)
+    const val SHOULDER = "견갑"
+    const val BELT = "허리띠"
+    const val BRACER = "완갑"
+    val EQUIPMENT_LIST = listOf(WEAPON, HEAD, CHEST, PANTS, GLOVES, SHOULDER, BELT, BRACER, "어깨")
 
     const val NECKLACE = "목걸이"
     const val EARRINGS = "귀걸이"
     const val RING = "반지"
-    val ACCESSORY_LIST = listOf(NECKLACE, EARRINGS, RING)
+    const val BRACELET = "팔찌"
+    const val ORB = "보주"
+    const val SEAL = "인장"
+    const val RELIC_ITEM = "성물"
+    val ACCESSORY_LIST = listOf(NECKLACE, EARRINGS, RING, BRACELET, ORB, SEAL, RELIC_ITEM)
 
     const val ABILITY_STONE = "어빌리티 스톤"
     const val ABILITY_STONE_SHORT = "스톤"
-
-    const val BRACELET = "팔찌"
 
     const val COMBAT_STAT = "전투 특성"
     const val CRIT = "치명"
