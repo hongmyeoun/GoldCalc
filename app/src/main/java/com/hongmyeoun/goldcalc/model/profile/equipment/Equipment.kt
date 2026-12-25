@@ -18,9 +18,15 @@ interface CharacterItem
 data class CharacterEquipment(
   val type: String,
   val grade: String,
-  val upgradeLevel: String,
+  val enhanceLevel: Int?,
+  val name: String,
   val itemLevel: String,
-  val itemIcon: String
+  val itemIcon: String,
+  val enchantLevelText: String,
+  val extraEffect: String,
+  val basicEffect: String,
+  val enhanceEffect: String,
+  val enchantEffect: String
 ) : CharacterItem
 
 data class CharacterAccessory(

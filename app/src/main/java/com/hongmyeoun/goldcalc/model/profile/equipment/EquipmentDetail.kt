@@ -20,9 +20,15 @@ class EquipmentDetail(private val equipments: List<Equipment>) {
                     val characterEquipment = CharacterEquipment(
                         type = getEquipmentType(equipment),
                         grade = getEquipmentGrade(equipment),
-                        upgradeLevel = getEquipmentUpgradeLevel(equipment),
+                        enhanceLevel = equipment.enhanceLevel,
+                        name = equipment.name,
                         itemLevel = getItemLevel(equipment),
-                        itemIcon = getItemIcon(equipment)
+                        itemIcon = getItemIcon(equipment),
+                        enchantLevelText = getEnchantLevelText(equipment),
+                        extraEffect = getExtraEffect(equipment),
+                        basicEffect = getBasicEffect(equipment),
+                        enhanceEffect = getEnhanceEffect(equipment),
+                        enchantEffect = getEnchantEffect(equipment)
                     )
                     characterEquipmentList.add(characterEquipment)
                 }
@@ -87,10 +93,6 @@ class EquipmentDetail(private val equipments: List<Equipment>) {
         return equipment.grade
     }
 
-    private fun getEquipmentUpgradeLevel(equipment: Equipment): String {
-        return equipment.name.split(TooltipStrings.Split.SPACE)[0]
-    }
-
     private fun getItemLevel(equipment: Equipment): String {
         val tooltip = parserEquipmentTooltip(equipment)
         val itemTitleValue = Common.safeGetAsJsonObject(tooltip, TooltipStrings.MemberName.ELEMENT_001)
@@ -105,6 +107,71 @@ class EquipmentDetail(private val equipments: List<Equipment>) {
 
     private fun getItemIcon(equipment: Equipment): String {
         return equipment.icon
+    }
+
+    private fun extractItemPartBox(tooltip: JsonObject, targetTitle: String): String {
+        for (i in 0..15) {
+            val key = Common.currentElementKey(i)
+            if (tooltip.has(key)) {
+                val element = tooltip.get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+                if (element != null && Common.itemPartBox(element)) {
+                    val value = Common.safeGetAsJsonObject(element, TooltipStrings.MemberName.VALUE)
+                    val title = value?.get(TooltipStrings.MemberName.ELEMENT_000)?.asString ?: ""
+                    if (title.contains(targetTitle, ignoreCase = true)) {
+                        return value?.get(TooltipStrings.MemberName.ELEMENT_001)?.asString ?: ""
+                    }
+                }
+            }
+        }
+        return ""
+    }
+
+    private fun getBasicEffect(equipment: Equipment): String {
+        val tooltip = parserEquipmentTooltip(equipment)
+        return extractItemPartBox(tooltip, "기본 효과")
+    }
+
+    private fun getEnhanceEffect(equipment: Equipment): String {
+        val tooltip = parserEquipmentTooltip(equipment)
+        return extractItemPartBox(tooltip, "재련")
+    }
+
+    private fun getEnchantEffect(equipment: Equipment): String {
+        val tooltip = parserEquipmentTooltip(equipment)
+        return extractItemPartBox(tooltip, "연마")
+    }
+
+    private fun getEnchantLevelText(equipment: Equipment): String {
+        val raw = getEnchantEffect(equipment)
+        if (raw.isBlank()) return ""
+        val lines = raw.replace(Regex("(?i)<br\\s*/?>"), "\n")
+            .split("\n")
+            .map { it.replace(Regex("<.*?>"), "").trim() }
+            .filter { it.isNotEmpty() }
+        val count = lines.size
+        return if (count > 0) "장비 연마 $count" else ""
+    }
+
+    private fun getExtraEffect(equipment: Equipment): String {
+        val tooltip = parserEquipmentTooltip(equipment)
+        for (i in 0..15) {
+            val key = Common.currentElementKey(i)
+            if (tooltip.has(key)) {
+                val element = tooltip.get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+                if (element != null && Common.indentStringGroup(element)) {
+                    val value = Common.safeGetAsJsonObject(element, TooltipStrings.MemberName.VALUE)
+                    val topStr = Common.safeGetAsJsonObject(value, TooltipStrings.MemberName.ELEMENT_000)?.get("topStr")?.asString ?: ""
+                    if (topStr.contains("에스더", ignoreCase = true)) {
+                        val contentObj = Common.safeGetAsJsonObject(value, TooltipStrings.MemberName.ELEMENT_000)
+                            ?.let { Common.safeGetAsJsonObject(it, "contentStr") }
+                        val contentStr = Common.safeGetAsJsonObject(contentObj, TooltipStrings.MemberName.ELEMENT_000)
+                            ?.get("contentStr")?.asString ?: ""
+                        return contentStr.replace(Regex("<.*?>"), "").trim()
+                    }
+                }
+            }
+        }
+        return ""
     }
 
     private fun getAccName(equipment: Equipment): String {

@@ -42,6 +42,7 @@ import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.SHOULDE
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.WEAPON
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
 import com.hongmyeoun.goldcalc.model.profile.equipment.BraceletEffects
+import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterEquipment
 import com.hongmyeoun.goldcalc.model.profile.equipment.GrindEffects
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG
 import com.hongmyeoun.goldcalc.ui.theme.AncientColor
@@ -66,6 +67,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class EquipmentVM : ViewModel() {
+
+    private val _selectedEquipment = MutableStateFlow<CharacterEquipment?>(null)
+    val selectedEquipment: StateFlow<CharacterEquipment?> = _selectedEquipment
+
+    fun onEquipmentClicked(equipment: CharacterEquipment) {
+        _selectedEquipment.value = equipment
+    }
+
+    fun onEquipmentDismissRequest() {
+        _selectedEquipment.value = null
+    }
 
     private val _showAccDialog = MutableStateFlow(false)
     val showAccDialog: StateFlow<Boolean> = _showAccDialog

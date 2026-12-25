@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -24,8 +27,11 @@ import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterEquipment
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.ui.theme.BlackTransBG
 import com.hongmyeoun.goldcalc.view.common.TextChip
+import com.hongmyeoun.goldcalc.view.common.noRippleClickable
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.EquipmentIcon
-import com.hongmyeoun.goldcalc.view.profile.content.equipments.UpgradeQualityRow
+import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
+import com.hongmyeoun.goldcalc.view.profile.titleBoldWhite12
+import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.profile.EquipmentVM
 
 @Composable
@@ -55,7 +61,8 @@ fun Equipment(
             if (item != null) {
                 EquipmentUI(
                     equipment = item,
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    onClick = { viewModel.onEquipmentClicked(item) }
                 )
             } else {
                 EquipmentIcon(
@@ -70,10 +77,14 @@ fun Equipment(
 @Composable
 fun EquipmentUI(
     equipment: CharacterEquipment,
-    viewModel: EquipmentVM
+    viewModel: EquipmentVM,
+    onClick: () -> Unit = {}
 ) {
     Row(
-        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .noRippleClickable { onClick() },
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
         EquipmentIcon(
@@ -82,13 +93,36 @@ fun EquipmentUI(
         )
         Spacer(modifier = Modifier.width(6.dp))
 
-        Column {
-            UpgradeQualityRow(
-                viewModel = viewModel,
-                grade = equipment.grade,
-                upgrade = equipment.upgradeLevel,
-                itemLevel = equipment.itemLevel,
+        Column(
+            horizontalAlignment = Alignment.Start
+        ) {
+            val upgradeStr = if (equipment.enhanceLevel != null && equipment.enhanceLevel > 0) "+${equipment.enhanceLevel}" else ""
+            Text(
+                text = "$upgradeStr ${equipment.name}",
+                style = titleBoldWhite12().copy(
+                    fontSize = 12.sp,
+                    color = viewModel.getGradeBG(equipment.grade)
+                )
             )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "아이템 레벨 ${equipment.itemLevel}",
+                style = normalTextStyle(fontSize = 11.sp)
+            )
+            if (equipment.enchantLevelText.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = equipment.enchantLevelText,
+                    style = normalTextStyle(fontSize = 11.sp, color = Color.Gray)
+                )
+            }
+            if (equipment.extraEffect.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = equipment.extraEffect,
+                    style = normalTextStyle(fontSize = 11.sp, color = Color(0xFF3CF2E6))
+                )
+            }
         }
     }
     Spacer(modifier = Modifier.height(4.dp))

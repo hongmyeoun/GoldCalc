@@ -21,6 +21,7 @@ import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.accessory.Accessory
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.AccessoryDetail
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.BraceletDetail
+import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.EquipmentDetailDialog
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.equipment.Equipment
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.profile.EquipmentVM
@@ -53,11 +54,14 @@ fun EquipmentView(
 ) {
     val showAccDialog by viewModel.showAccDialog.collectAsState()
     val showBraDialog by viewModel.showBraDialog.collectAsState()
+    val selectedEquipment by viewModel.selectedEquipment.collectAsState()
 
     if (showAccDialog) {
         AccessoryDetail(viewModel, characterEquipment, isArkPassive)
     } else if (showBraDialog) {
         BraceletDetail(viewModel, characterEquipment)
+    } else if (selectedEquipment != null) {
+        EquipmentDetailDialog(viewModel = viewModel, equipment = selectedEquipment!!)
     }
 
     Column(
