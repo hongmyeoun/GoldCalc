@@ -34,6 +34,16 @@ data class CharacterAccessory(
   val grade: String,
   val name: String,
   val itemIcon: String,
+  val itemLevel: String,
+  val basicEffect: String,
+  val phaseEffect: String,
+  val phaseLevelText: String,
+  val magicInfusionEffects: List<Triple<String, String, String>>,
+  val grindEffectText: String,
+  val grindEffectDetail: String,
+  val orbEffect: String,
+  val orbSeasonText: String,
+  val orbParadisePower: String,
   val grindEffect: String?,
   val arkPassivePoint: String?
 ) : CharacterItem
@@ -57,7 +67,6 @@ data class Bracelet(
   val grade: String,
   val name: String,
   val itemIcon: String,
-  val special: List<Pair<String, String>>,
   val basic: List<Pair<String, String>>,
   val combat: List<Pair<String, String>>
 ) : CharacterItem

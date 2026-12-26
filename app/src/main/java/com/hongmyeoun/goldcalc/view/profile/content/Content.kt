@@ -129,8 +129,7 @@ fun ProfileDetails(
             arkPassive = arkPassive
         )
         Equipments(
-            viewModel = viewModel,
-            arkPassive = arkPassive
+            viewModel = viewModel
         )
         Gem(viewModel = viewModel)
         Card(viewModel = viewModel)

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -56,7 +57,7 @@ fun EquipmentDetailDialog(
 
             // Item Level & Tier
             Text(
-                text = "아이템 레벨 ${equipment.itemLevel}",
+                text = "아이템 레벨 ${equipment.itemLevel} (티어 4)",
                 style = normalTextStyle(fontSize = 12.sp)
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -72,8 +73,38 @@ fun EquipmentDetailDialog(
             }
 
             // 연마 효과
-            if (equipment.enchantEffect.isNotEmpty()) {
-                EffectSection(title = "【연마 효과】", content = equipment.enchantEffect)
+            if (equipment.enchantEffect.isNotEmpty() || equipment.enchantLevelText.isNotEmpty()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "【연마 효과】",
+                        style = titleBoldWhite12()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .background(LightGrayBG, RoundedCornerShape(4.dp))
+                            .fillMaxWidth()
+                            .padding(8.dp)
+                    ) {
+                        Column {
+                            if (equipment.enchantLevelText.isNotEmpty()) {
+                                val grindTitle = equipment.enchantLevelText + "단계"
+                                Text(
+                                    text = grindTitle,
+                                    style = normalTextStyle(color = Color(0xFFFFD200))
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                            }
+                            if (equipment.enchantEffect.isNotEmpty()) {
+                                Text(
+                                    text = htmlStyledText(equipment.enchantEffect),
+                                    style = normalTextStyle()
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }

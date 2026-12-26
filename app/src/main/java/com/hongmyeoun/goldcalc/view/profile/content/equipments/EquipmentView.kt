@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
-import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
+import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterAccessory
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.accessory.Accessory
-import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.AccessoryDetail
+import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.AccessoryDetailDialog
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.BraceletDetail
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.detail.EquipmentDetailDialog
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.equipment.Equipment
@@ -29,19 +29,16 @@ import com.hongmyeoun.goldcalc.viewModel.profile.ProfileVM
 
 @Composable
 fun Equipments(
-    viewModel: ProfileVM,
-    arkPassive: ArkPassive
+    viewModel: ProfileVM
 ) {
     // 장비
     val equipment by viewModel.equipments.collectAsState()
-    val isArkPassive = arkPassive.isArkPassive
 
     equipment?.let { equipmentList ->
         val equipmentVM = EquipmentVM()
         EquipmentView(
             characterEquipment = equipmentList,
-            viewModel = equipmentVM,
-            isArkPassive = isArkPassive
+            viewModel = equipmentVM
         )
     }
 }
@@ -49,19 +46,20 @@ fun Equipments(
 @Composable
 fun EquipmentView(
     characterEquipment: List<CharacterItem>,
-    viewModel: EquipmentVM,
-    isArkPassive: Boolean
+    viewModel: EquipmentVM
 ) {
-    val showAccDialog by viewModel.showAccDialog.collectAsState()
     val showBraDialog by viewModel.showBraDialog.collectAsState()
     val selectedEquipment by viewModel.selectedEquipment.collectAsState()
+    val selectedAccessory by viewModel.selectedAccessory.collectAsState()
 
-    if (showAccDialog) {
-        AccessoryDetail(viewModel, characterEquipment, isArkPassive)
-    } else if (showBraDialog) {
+    if (showBraDialog) {
         BraceletDetail(viewModel, characterEquipment)
     } else if (selectedEquipment != null) {
         EquipmentDetailDialog(viewModel = viewModel, equipment = selectedEquipment!!)
+    } else if (selectedAccessory != null) {
+        if (selectedAccessory is CharacterAccessory) {
+            AccessoryDetailDialog(viewModel = viewModel, accessory = selectedAccessory as CharacterAccessory)
+        }
     }
 
     Column(
@@ -74,7 +72,6 @@ fun EquipmentView(
             characterEquipment = characterEquipment,
             viewModel = viewModel
         )
-        Extra(characterEquipment, viewModel)
     }
     Spacer(modifier = Modifier.height(8.dp))
 }
@@ -90,7 +87,9 @@ private fun EquipmentAndAccessory(
     )
     Spacer(modifier = Modifier.height(8.dp))
 
-    Row {
+    Row(
+        modifier = Modifier.padding(bottom = 4.dp)
+    ) {
         Equipment(
             modifier = Modifier.weight(0.7f),
             characterEquipment = characterEquipment,
@@ -98,7 +97,7 @@ private fun EquipmentAndAccessory(
         )
 
         Accessory(
-            modifier = Modifier.weight(0.4f),
+            modifier = Modifier.weight(0.7f),
             characterEquipment = characterEquipment,
             viewModel = viewModel
         )

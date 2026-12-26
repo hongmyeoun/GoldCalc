@@ -43,6 +43,7 @@ import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.WEAPON
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
 import com.hongmyeoun.goldcalc.model.profile.equipment.BraceletEffects
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterEquipment
+import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.model.profile.equipment.GrindEffects
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG
 import com.hongmyeoun.goldcalc.ui.theme.AncientColor
@@ -79,14 +80,25 @@ class EquipmentVM : ViewModel() {
         _selectedEquipment.value = null
     }
 
-    private val _showAccDialog = MutableStateFlow(false)
-    val showAccDialog: StateFlow<Boolean> = _showAccDialog
-    fun onAccDismissRequest() {
-        _showAccDialog.value = false
+    private val _selectedAccessory = MutableStateFlow<CharacterItem?>(null)
+    val selectedAccessory: StateFlow<CharacterItem?> = _selectedAccessory
+
+    fun onAccessoryClicked(accessory: CharacterItem) {
+        _selectedAccessory.value = accessory
     }
 
-    fun onAccClicked() {
-        _showAccDialog.value = true
+    fun onAccessoryDismissRequest() {
+        _selectedAccessory.value = null
+    }
+
+    fun gradeShorthandColor(shortGrade: String): Color {
+        return when (shortGrade) {
+            "최" -> OrangeQual
+            "상" -> PurpleQual
+            "중" -> GreenQual
+            "하" -> BlueQual
+            else -> Color.White
+        }
     }
 
     private val _showBraDialog = MutableStateFlow(false)

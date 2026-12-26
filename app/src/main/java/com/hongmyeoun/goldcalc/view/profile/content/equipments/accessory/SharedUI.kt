@@ -1,6 +1,7 @@
 package com.hongmyeoun.goldcalc.view.profile.content.equipments.accessory
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +68,33 @@ fun EquipmentIcon(
                 )
             }
 
+            // Bottom Center: Magic infusion grade shorthands (최, 상, 중, 하) inside the icon
+            if (accessory.magicInfusionEffects.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 3.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        accessory.magicInfusionEffects.forEach { (_, _, shortGrade) ->
+                            if (shortGrade.isNotEmpty()) {
+                                TextChip(
+                                    text = shortGrade,
+                                    customBGColor = viewModel.gradeShorthandColor(shortGrade),
+                                    borderless = true,
+                                    customPadding = Modifier.padding(start = 3.dp, end = 3.dp, top = 1.dp, bottom = 1.dp),
+                                    customTextSize = 11.sp
+                                )
+                                Spacer(modifier = Modifier.width(1.5.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -97,81 +124,6 @@ fun EquipmentIcon(
                 }
 
 
-            }
-        }
-    }
-}
-
-
-@OptIn(ExperimentalGlideComposeApi::class)
-@Composable
-fun EquipmentIcon(
-    abilityStone: AbilityStone,
-    viewModel: EquipmentVM,
-) {
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .background(
-                brush = viewModel.getItemBG(abilityStone.grade),
-                shape = RoundedCornerShape(8.dp)
-            )
-            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-    ) {
-        GlideImage(
-            modifier = Modifier
-                .size(56.dp),
-            model = abilityStone.itemIcon,
-            contentDescription = "장비 아이콘",
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(2.dp)
-        ) {
-            TextChip(
-                text = EquipmentConsts.ABILITY_STONE_SHORT,
-                borderless = true,
-                customBGColor = BlackTransBG,
-                customRoundedCornerSize = 8.dp,
-                customTextSize = 8.sp
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-        ) {
-            Row {
-                if (abilityStone.engraving1Lv != null) {
-                    TextChip(
-                        text = "${abilityStone.engraving1Lv}",
-                        borderless = true,
-                        customBGColor = viewModel.getStoneColor(abilityStone.engraving1Lv.toString()),
-                        customPadding = Modifier.padding(start = 4.75.dp, end = 4.75.dp, top = 2.dp, bottom = 2.dp),
-                        customRoundedCornerSize = 5.dp
-                    )
-                    Spacer(modifier = Modifier.width(1.dp))
-                }
-                if (abilityStone.engraving2Lv != null) {
-                    TextChip(
-                        text = "${abilityStone.engraving2Lv}",
-                        borderless = true,
-                        customBGColor = viewModel.getStoneColor(abilityStone.engraving2Lv.toString()),
-                        customPadding = Modifier.padding(start = 4.75.dp, end = 4.75.dp, top = 2.dp, bottom = 2.dp),
-                        customRoundedCornerSize = 5.dp
-                    )
-                    Spacer(modifier = Modifier.width(1.dp))
-                }
-                if (abilityStone.engraving3Lv != null) {
-                    TextChip(
-                        text = "${abilityStone.engraving3Lv}",
-                        borderless = true,
-                        customBGColor = viewModel.getStoneColor(abilityStone.engraving3Lv.toString()),
-                        customPadding = Modifier.padding(start = 4.75.dp, end = 4.75.dp, top = 2.dp, bottom = 2.dp),
-                        customRoundedCornerSize = 5.dp
-                    )
-                }
             }
         }
     }
