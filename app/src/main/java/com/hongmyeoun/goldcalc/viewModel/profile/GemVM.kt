@@ -1,16 +1,23 @@
 package com.hongmyeoun.goldcalc.viewModel.profile
 
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG
+import com.hongmyeoun.goldcalc.ui.theme.AncientMiddle
+import com.hongmyeoun.goldcalc.ui.theme.BlueQual
 import com.hongmyeoun.goldcalc.ui.theme.EpicBG
+import com.hongmyeoun.goldcalc.ui.theme.GreenQual
 import com.hongmyeoun.goldcalc.ui.theme.LegendaryBG
+import com.hongmyeoun.goldcalc.ui.theme.OrangeQual
+import com.hongmyeoun.goldcalc.ui.theme.PurpleQual
 import com.hongmyeoun.goldcalc.ui.theme.RareBG
 import com.hongmyeoun.goldcalc.ui.theme.RelicBG
+import com.hongmyeoun.goldcalc.ui.theme.RelicColor
 import com.hongmyeoun.goldcalc.ui.theme.UncommonBG
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,37 +48,20 @@ class GemVM: ViewModel() {
         }
     }
 
-    fun t4Deal(gemList: List<Gem>): Int {
-        return gemList.count { (it.name == EquipmentConsts.DEAL_GEM_4_TIER) || (it.name == EquipmentConsts.PUBLIC_GEM_4_TIER && (it.type == DEAL)) }
-    }
-
-    fun t4Cool(gemList: List<Gem>): Int {
-        return gemList.count { (it.name == EquipmentConsts.COOLTIME_GEM_4_TIER) || (it.name == EquipmentConsts.PUBLIC_GEM_4_TIER && (it.type == COOLTIME)) }
-    }
-
-    fun t3Deal(gemList: List<Gem>): Int {
-        return gemList.count { it.name == EquipmentConsts.DEAL_GEM_3_TIER }
-    }
-
-    fun t3Cool(gemList: List<Gem>): Int {
-        return gemList.count { it.name == EquipmentConsts.COOLTIME_GEM_3_TIER }
-    }
-
-    fun t2Deal(gemList: List<Gem>): Int {
-        return gemList.count { it.name == EquipmentConsts.DEAL_GEM_2_TIER }
-    }
-
-    fun t2Cool(gemList: List<Gem>): Int {
-        return gemList.count { it.name == EquipmentConsts.COOLTIME_GEM_2_TIER }
-    }
-
-    fun totalIncrease(gemList: List<Gem>): String {
-        val totalAttack = gemList.sumOf {
-            val numberString = extractNumber(it.option)
-            val number = numberString.toDoubleOrNull()
-            number ?: 0.0
+    fun totalBasicAttackIncrease(gemList: List<Gem>): String {
+        var total = 0.0
+        gemList.forEach { gem ->
+            gem.effects.forEach { effectLine ->
+                if (effectLine.contains("기본 공격력")) {
+                    val numberString = extractNumber(effectLine)
+                    val number = numberString.toDoubleOrNull()
+                    if (number != null) {
+                        total += number
+                    }
+                }
+            }
         }
-        return if (totalAttack > 0.0) String.format("%.2f%%", totalAttack) else ""
+        return if (total > 0.0) String.format("%.2f%%", total) else ""
     }
 
     private fun extractNumber(input: String): String {
@@ -92,4 +82,15 @@ class GemVM: ViewModel() {
         return itemBG
     }
 
+    fun getGradeBG(grade: String): Color {
+        val itemBG = when (grade) {
+            EquipmentConsts.GRADE_ANCIENT -> AncientMiddle
+            EquipmentConsts.GRADE_RELIC -> RelicColor
+            EquipmentConsts.GRADE_LEGENDARY -> OrangeQual
+            EquipmentConsts.GRADE_EPIC -> PurpleQual
+            EquipmentConsts.GRADE_RARE -> BlueQual
+            else -> GreenQual
+        }
+        return itemBG
+    }
 }

@@ -58,7 +58,7 @@ fun Simple(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
                             Spacer(modifier = Modifier.height(4.dp))
 
                             gemList?.let { gemList ->
-                                RuneAndGem(it, gemList, viewModel)
+                                SkillGems(it, gemList, viewModel)
                             }
                         }
                     }
@@ -78,7 +78,7 @@ fun Simple(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
 }
 
 @Composable
-private fun RuneAndGem(
+private fun SkillGems(
     it: Skills,
     gemList: List<Gem>,
     viewModel: SkillVM
@@ -86,19 +86,28 @@ private fun RuneAndGem(
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        it.rune?.let { rune ->
+        it.damageGem?.let { gem ->
             TextChip(
-                text = rune.name,
-                customBGColor = viewModel.getGradeBG(rune.grade),
+                text = viewModel.skillGemInfo(gem),
+                customBGColor = viewModel.getGradeBG(gem.grade),
                 borderless = true
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
-        if (it.gem) {
+
+        it.hasteGem?.let { gem ->
+            TextChip(
+                text = viewModel.skillGemInfo(gem),
+                customBGColor = viewModel.getGradeBG(gem.grade),
+                borderless = true
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+
+        if (it.damageGem == null && it.hasteGem == null && it.gem) {
             val equipGemList = gemList.filter { gem -> gem.skill == it.name }
             equipGemList.forEach { gem ->
                 val gemInfo = viewModel.gemInfo(gem)
-
                 val padding = if (gemInfo.length >= 3 && equipGemList.size > 1) {
                     Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
                 } else {

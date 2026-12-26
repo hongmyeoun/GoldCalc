@@ -22,33 +22,37 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME_SHORT
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEFAULT_SPACE
+import com.hongmyeoun.goldcalc.model.common.htmlStyledText
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.ui.theme.BlackTransBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
-import com.hongmyeoun.goldcalc.ui.theme.RelicColor
 import com.hongmyeoun.goldcalc.view.common.TextChip
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
+import com.hongmyeoun.goldcalc.view.profile.titleBoldWhite12
+import com.hongmyeoun.goldcalc.viewModel.profile.GemVM
 
 @Composable
 fun Detail(
     gemList: List<Gem>,
+    viewModel: GemVM = viewModel()
 ) {
     Row {
         GemDetail(
             modifier = Modifier.weight(1f),
             effectType = DEAL,
-            gemList = gemList
+            gemList = gemList,
+            viewModel = viewModel
         )
         GemDetail(
             modifier = Modifier.weight(1f),
             effectType = COOLTIME,
-            gemList = gemList
+            gemList = gemList,
+            viewModel = viewModel
         )
     }
 }
@@ -58,7 +62,8 @@ fun Detail(
 private fun GemDetail(
     modifier: Modifier,
     effectType: String,
-    gemList: List<Gem>
+    gemList: List<Gem>,
+    viewModel: GemVM
 ) {
     Column(
         modifier = modifier.background(BlackTransBG, RoundedCornerShape(4.dp))
@@ -74,13 +79,13 @@ private fun GemDetail(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = effectType,
+                text = if (effectType == DEAL) "피해 슬롯" else "가속 슬롯",
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
         }
 
-        gemList.filter { it.type == effectType }.forEach { gem ->
+        gemList.filter { it.type == effectType }.sortedByDescending { it.level }.forEach { gem ->
             Row(
                 modifier = Modifier.padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -113,23 +118,41 @@ private fun GemDetail(
 
                 Column(horizontalAlignment = Alignment.Start) {
                     Text(
+                        text = gem.name,
+                        style = titleBoldWhite12().copy(
+                            color = viewModel.getGradeBG(gem.grade),
+                            fontSize = 12.sp
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
                         text = gem.skill,
-                        color = RelicColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = if (gem.option.isNotEmpty()) 12.sp else 14.sp
+                        style = normalTextStyle(color = Color.LightGray, fontSize = 11.sp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    val fixType = if (effectType == COOLTIME) COOLTIME_SHORT else DEAL
 
-                    Text(
-                        text = "$fixType ${gem.effect.substringAfter("$effectType ")}",
-                        style = normalTextStyle(fontSize = if (gem.option.isNotEmpty()) 11.sp else 12.sp)
-                    )
-                    if (gem.option.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                    val filteredEffects = gem.effects.filter { effectLine ->
+                        if (effectType == DEAL) {
+                            (effectLine.contains("피해") || effectLine.contains("무력화") || effectLine.contains("기본 공격력")) &&
+                            !effectLine.contains("재사용 대기시간") && !effectLine.contains("쿨타임") && !effectLine.contains("시전 속도")
+                        } else {
+                            (effectLine.contains("재사용 대기시간") || effectLine.contains("쿨타임") || effectLine.contains("스킬 시전 속도") || effectLine.contains("기본 공격력")) &&
+                            !effectLine.contains("피해량") && !effectLine.contains("스킬 피해") && !effectLine.contains("무력화")
+                        }
+                    }
+
+                    filteredEffects.forEach { effectLine ->
+                        val cleanEffect = htmlStyledText(effectLine)
+                        val textColor = when {
+                            effectLine.contains("기본 공격력") -> Color(0xFF99FF99) // Greenish
+                            effectLine.contains("무력화") || effectLine.contains("시전 속도") -> Color(0xFFFFD200) // Yellow (same color as 무력화)
+                            effectLine.contains("피해") -> Color(0xFFFF9999) // Pink/Red
+                            effectLine.contains("재사용 대기시간") || effectLine.contains("쿨타임") -> Color(0xFF00B5FF) // Blue
+                            else -> Color.White
+                        }
                         Text(
-                            text = gem.option.substringAfter(DEFAULT_SPACE),
-                            style = normalTextStyle(fontSize = 11.sp)
+                            text = cleanEffect,
+                            style = normalTextStyle(fontSize = 11.sp, color = textColor)
                         )
                     }
                 }

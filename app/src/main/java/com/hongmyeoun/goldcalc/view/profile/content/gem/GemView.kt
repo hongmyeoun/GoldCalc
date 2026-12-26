@@ -2,7 +2,9 @@ package com.hongmyeoun.goldcalc.view.profile.content.gem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
+import com.hongmyeoun.goldcalc.view.common.TextChip
 import com.hongmyeoun.goldcalc.view.profile.Title
 import com.hongmyeoun.goldcalc.viewModel.profile.GemVM
 import com.hongmyeoun.goldcalc.viewModel.profile.ProfileVM
@@ -24,12 +27,9 @@ import com.hongmyeoun.goldcalc.viewModel.profile.ProfileVM
 fun Gem(
     viewModel: ProfileVM
 ) {
-    // 보석
     val gems by viewModel.gems.collectAsState()
 
-    gems?.let { gemList ->
-        GemView(gemList)
-    }
+    GemView(gems ?: emptyList())
 }
 
 @Composable
@@ -50,8 +50,20 @@ fun GemView(
             onClick = { viewModel.onDetailClicked() }
         )
 
+        val totalBasicAttack = viewModel.totalBasicAttackIncrease(gemList)
+        if (totalBasicAttack.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+            ) {
+                TextChip(text = "기본 공격력 +$totalBasicAttack")
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
         if (isDetail) {
-            Detail(gemList = gemList)
+            Detail(gemList = gemList, viewModel = viewModel)
         } else {
             Simple(
                 gemList = gemList,

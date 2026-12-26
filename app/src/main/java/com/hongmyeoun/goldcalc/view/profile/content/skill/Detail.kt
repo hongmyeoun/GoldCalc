@@ -3,7 +3,6 @@ package com.hongmyeoun.goldcalc.view.profile.content.skill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,62 +26,43 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
-import com.hongmyeoun.goldcalc.model.constants.viewConst.Profile
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
+import com.hongmyeoun.goldcalc.model.profile.skills.SkillGem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
 import com.hongmyeoun.goldcalc.model.profile.skills.Tripods
-import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
 import com.hongmyeoun.goldcalc.ui.theme.PurpleQual
 import com.hongmyeoun.goldcalc.view.common.TextChip
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
-import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.profile.SkillVM
 
 @Composable
-fun Detail(
-    skills: List<Skills>,
-    gemList: List<Gem>?,
-    viewModel: SkillVM
-) {
+fun Detail(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
     Column(
         modifier = Modifier
-            .padding(4.dp)
+            .fillMaxWidth()
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = Color.DarkGray,
-                    shape = RoundedCornerShape(4.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "${Profile.SKILL} ${Profile.Detail}",
-                style = titleTextStyle()
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-
         skills.forEach {
-            DetailRow(it, gemList, viewModel)
-            Spacer(modifier = Modifier.height(8.dp))
+            if (it.level > 3) {
+                DetailItem(it, gemList, viewModel)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun DetailRow(
+private fun DetailItem(
     it: Skills,
     gemList: List<Gem>?,
     viewModel: SkillVM
 ) {
     Column(
         modifier = Modifier
+            .fillMaxWidth()
             .background(
-                color = LightGrayBG,
-                shape = RoundedCornerShape(4.dp)
+                color = Color.Black.copy(alpha = 0.2f),
+                shape = RoundedCornerShape(8.dp)
             )
             .padding(8.dp)
     ) {
@@ -99,8 +79,8 @@ private fun DetailRow(
         Spacer(modifier = Modifier.height(8.dp))
 
         gemList?.let { gemList ->
-            if (it.rune != null || it.gem) {
-                RuneAndGem(it, gemList, viewModel)
+            if (it.damageGem != null || it.hasteGem != null || it.gem) {
+                SkillGemsDetail(it, gemList, viewModel)
             }
         }
     }
@@ -196,7 +176,7 @@ private fun TripodInfo(
 
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)
-private fun RuneAndGem(
+private fun SkillGemsDetail(
     it: Skills,
     gemList: List<Gem>,
     viewModel: SkillVM
@@ -205,64 +185,14 @@ private fun RuneAndGem(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.End
     ) {
-        it.rune?.let { rune ->
-            Row(
-                verticalAlignment = Alignment.Top
-            ) {
-                GlideImage(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .border(
-                            width = 1.dp,
-                            color = Color.White,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .background(
-                            brush = viewModel.getItemBG(rune.grade),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .clip(RoundedCornerShape(10.dp)),
-                    model = rune.icon,
-                    contentScale = ContentScale.Crop,
-                    contentDescription = "룬"
-                )
-
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextChip(
-                            text = rune.grade,
-                            customTextSize = 12.sp,
-                            borderless = true,
-                            customBGColor = viewModel.getGradeBG(rune.grade)
-                        )
-                        TextChip(
-                            text = rune.name,
-                            customTextSize = 12.sp,
-                            borderless = true,
-                            customBGColor = LightGrayTransBG
-                        )
-                    }
-                    it.runeTooltip?.let { tooltip ->
-                        Box(
-                            modifier = Modifier
-                                .padding(start = 8.dp)
-                                .fillMaxWidth()
-                                .padding(8.dp)
-                        ) {
-                            Text(
-                                text = tooltip,
-                                style = normalTextStyle()
-                            )
-                        }
-                    }
-                }
-            }
+        it.damageGem?.let { gem ->
+            SkillGemItem(gem, viewModel)
+        }
+        it.hasteGem?.let { gem ->
+            SkillGemItem(gem, viewModel)
         }
 
-        if (it.gem) {
+        if (it.damageGem == null && it.hasteGem == null && it.gem) {
             val equipGemList = viewModel.gemFiltering(gemList, it)
 
             equipGemList.forEach { gem ->
@@ -291,7 +221,7 @@ private fun RuneAndGem(
                         Row {
                             Spacer(modifier = Modifier.width(8.dp))
                             TextChip(
-                                text = "${gem.level}레벨 ${gem.name}의 보석",
+                                text = gem.name,
                                 customTextSize = 12.sp,
                                 borderless = true,
                                 customBGColor = viewModel.getGradeBG(gem.grade)
@@ -304,10 +234,12 @@ private fun RuneAndGem(
                                 .fillMaxWidth()
                                 .padding(8.dp)
                         ) {
-                            Text(
-                                text = gem.effect,
-                                style = normalTextStyle()
-                            )
+                            gem.effects.forEach { eff ->
+                                Text(
+                                    text = eff,
+                                    style = normalTextStyle()
+                                )
+                            }
                             if (gem.option.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
@@ -318,6 +250,47 @@ private fun RuneAndGem(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalGlideComposeApi::class)
+private fun SkillGemItem(
+    gem: SkillGem,
+    viewModel: SkillVM
+) {
+    Spacer(modifier = Modifier.height(4.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GlideImage(
+            modifier = Modifier
+                .size(54.dp)
+                .border(
+                    width = 1.dp,
+                    color = Color.White,
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .background(
+                    brush = viewModel.getItemBG(gem.grade),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .clip(RoundedCornerShape(10.dp)),
+            model = gem.icon,
+            contentScale = ContentScale.Crop,
+            contentDescription = "보석"
+        )
+        Column {
+            Row {
+                Spacer(modifier = Modifier.width(8.dp))
+                TextChip(
+                    text = gem.name,
+                    customTextSize = 12.sp,
+                    borderless = true,
+                    customBGColor = viewModel.getGradeBG(gem.grade)
+                )
             }
         }
     }

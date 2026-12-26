@@ -9,7 +9,8 @@ data class CombatSkills(
     @SerializedName("Type") val type: String,
     @SerializedName("IsAwakening") val isAwakening: Boolean,
     @SerializedName("Tripods") val tripods: List<Tripods>,
-    @SerializedName("Rune") val rune: Rune?,
+    @SerializedName("DamageGem") val damageGem: SkillGem?,
+    @SerializedName("HasteGem") val hasteGem: SkillGem?,
     @SerializedName("Tooltip") val tooltip: String,
 )
 
@@ -22,8 +23,9 @@ data class Tripods(
     @SerializedName("Tooltip") val tooltip: String,
 )
 
-data class Rune(
+data class SkillGem(
     @SerializedName("Name") val name: String,
+    @SerializedName("Level") val level: String,
     @SerializedName("Icon") val icon: String,
     @SerializedName("Grade") val grade: String,
     @SerializedName("Tooltip") val tooltip: String,
@@ -34,7 +36,7 @@ data class Skills(
     val name: String,
     val level: Int,
     val tripods: List<Tripods>,
-    val rune: Rune? = null,
-    val runeTooltip: String? = null,
     val gem: Boolean,
+    val damageGem: SkillGem? = null,
+    val hasteGem: SkillGem? = null,
 )

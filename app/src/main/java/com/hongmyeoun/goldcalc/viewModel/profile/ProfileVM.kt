@@ -2,6 +2,9 @@ package com.hongmyeoun.goldcalc.viewModel.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hongmyeoun.goldcalc.model.constants.TooltipStrings
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGrid
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGridDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassive
@@ -11,73 +14,37 @@ import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharEngravings
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharEquipment
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharSkill
 import com.hongmyeoun.goldcalc.model.lostArkApi.SearchedCharacterDetail
+import com.hongmyeoun.goldcalc.model.profile.Common
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGrid
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridCoreAndGemsTooltips
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveNode
-import com.hongmyeoun.goldcalc.model.profile.card.CardEffects
-import com.hongmyeoun.goldcalc.model.profile.card.Cards
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravings
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
-import com.hongmyeoun.goldcalc.model.roomDB.character.Character
-import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
-import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import com.hongmyeoun.goldcalc.model.profile.card.Cards
+import com.hongmyeoun.goldcalc.model.profile.card.CardEffects
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
-@HiltViewModel
-class ProfileVM @Inject constructor(
-    private val characterRepository: CharacterRepository,
-): ViewModel() {
-    // DB에 저장되어 있는지 여부
+class ProfileVM : ViewModel() {
     private val _isSaved = MutableStateFlow(false)
     val isSaved: StateFlow<Boolean> = _isSaved
 
-    // DB에 나열된 이름에서 포함되는지 파악(Unique key)
+    fun onSavedClick(
+        profile: SearchedCharacterDetail,
+        arkPassive: ArkPassive
+    ) {
+        _isSaved.value = true
+    }
+
     fun isSavedName(charName: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val savedNames = withContext(Dispatchers.IO) { characterRepository.getNames() }
-            _isSaved.value = savedNames.contains(charName)
-        }
+        _isSaved.value = false
     }
 
-    // 버튼을 눌렀을시 character를 DB에 저장
-    fun saveCharDetailToLocal(charDetail: SearchedCharacterDetail, arkPassive: ArkPassive?) {
-        val avatarImage = !charDetail.characterImage.isNullOrEmpty() // 접속여부가 없다면 이미지가 null값임, 객체에서는 not null이기 때문에 경고가 뜸
-
-        val character = Character(
-            name = charDetail.characterName,
-            itemLevel = charDetail.itemAvgLevel,
-            combatPower = charDetail.combatPower,
-            serverName = charDetail.serverName,
-            className = charDetail.characterClassName,
-            guildName = charDetail.guildName,
-            title = charDetail.title,
-            characterLevel = charDetail.characterLevel,
-            expeditionLevel = charDetail.expeditionLevel,
-            pvpGradeName = "-",
-            townLevel = charDetail.townLevel,
-            townName = charDetail.townName,
-            characterImage = charDetail.characterImage,
-            avatarImage = avatarImage,
-            evolutionLevel = arkPassive?.stats?.getOrNull(0)?.point ?: 0,
-            enlightenmentLevel = arkPassive?.stats?.getOrNull(1)?.point ?: 0,
-            leapLevel = arkPassive?.stats?.getOrNull(2)?.point ?: 0
-        )
-        saveCharacter(character)
-    }
-
-    // DB에 저장, 동시에 저장여부를 true로 바꾸면서 UI에서 버튼을 없에버림
-    private fun saveCharacter(character: Character) {
-        viewModelScope.launch(Dispatchers.IO) {
-            characterRepository.insertAll(character)
-        }
+    fun saveCharDetailToLocal(profile: SearchedCharacterDetail, arkPassive: ArkPassive?) {
         _isSaved.value = true
     }
 
@@ -121,14 +88,110 @@ class ProfileVM @Inject constructor(
             _characterDetail.value = getCharDetail(charName)
             _engravings.value = getCharEngravings(charName)
             _equipments.value = getCharEquipment(charName)
-            _gems.value = null
+            val skillsResult = getCharSkill(charName)
+            _skills.value = skillsResult
+            _gems.value = deriveGemsFromSkills(skillsResult)
             _cards.value = null
             _cardsEffects.value = null
-            _skills.value = getCharSkill(charName)
             _arkPassive.value = getCharArkPassive(charName)
             _arkPassiveNode.value = getCharArkPassiveNode(charName)
             _arkGrid.value = getCharArkGrid(charName)
             _arkGridDetail.value = getCharArkGridDetail(charName)
         }
+    }
+
+    private fun deriveGemsFromSkills(skillsList: List<Skills>?): List<Gem> {
+        if (skillsList == null) return emptyList()
+        val gemList = mutableListOf<Gem>()
+        skillsList.forEach { skill ->
+            skill.damageGem?.let { gem ->
+                val levelInt = Regex("\\d+").find(gem.level)?.value?.toIntOrNull() ?: 0
+                val effects = parseSkillGemEffects(gem.tooltip)
+                val rawName = gem.name.replace(Regex("<.*?>"), "").trim()
+                val cleanName = rawName.replace(Regex("^\\d+레벨\\s*"), "").trim()
+                val fullName = if (levelInt > 0) "${levelInt}레벨 $cleanName" else cleanName
+                gemList.add(
+                    Gem(
+                        type = DEAL,
+                        name = fullName,
+                        grade = gem.grade,
+                        level = levelInt,
+                        gemIcon = gem.icon,
+                        skillIcon = skill.icon,
+                        skill = skill.name,
+                        effects = effects.ifEmpty { listOf(cleanName) },
+                        option = ""
+                    )
+                )
+            }
+            skill.hasteGem?.let { gem ->
+                val levelInt = Regex("\\d+").find(gem.level)?.value?.toIntOrNull() ?: 0
+                val effects = parseSkillGemEffects(gem.tooltip)
+                val rawName = gem.name.replace(Regex("<.*?>"), "").trim()
+                val cleanName = rawName.replace(Regex("^\\d+레벨\\s*"), "").trim()
+                val fullName = if (levelInt > 0) "${levelInt}레벨 $cleanName" else cleanName
+                gemList.add(
+                    Gem(
+                        type = COOLTIME,
+                        name = fullName,
+                        grade = gem.grade,
+                        level = levelInt,
+                        gemIcon = gem.icon,
+                        skillIcon = skill.icon,
+                        skill = skill.name,
+                        effects = effects.ifEmpty { listOf(cleanName) },
+                        option = ""
+                    )
+                )
+            }
+        }
+        return gemList.sortedByDescending { it.level }
+    }
+
+    private fun parseSkillGemEffects(tooltipStr: String): List<String> {
+        val result = mutableListOf<String>()
+        try {
+            val tooltip = com.google.gson.JsonParser.parseString(tooltipStr).asJsonObject
+            for (i in 0..15) {
+                val key = Common.currentElementKey(i)
+                if (tooltip.has(key)) {
+                    val element = tooltip.get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+                    if (element != null) {
+                        val value = Common.safeGetAsJsonObject(element, "value")
+                        if (value != null) {
+                            val content = value.get("Element_001")?.asString
+                                ?: (if (value.isJsonPrimitive) value.asString else null)
+
+                            if (content != null && content.isNotEmpty()) {
+                                content.replace(Regex("(?i)<br\\s*/?>"), "\n")
+                                    .split("\n")
+                                    .map { it.replace(Regex("<.*?>"), "").trim() }
+                                    .filter { line ->
+                                        line.isNotEmpty() &&
+                                        !line.contains("필요 의지력") &&
+                                        !line.contains("의지력 효율") &&
+                                        !line.contains("포인트") &&
+                                        !line.contains("지원 효과") &&
+                                        !line.contains("분해불가") &&
+                                        !line.contains("거래 불가") &&
+                                        !line.contains("가공 완료") &&
+                                        !line.contains("#686660") &&
+                                        !line.contains("#AAAAAA") &&
+                                        !line.contains("#808080")
+                                    }
+                                    .forEach { line ->
+                                        if (!result.contains(line)) {
+                                            result.add(line)
+                                        }
+                                    }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // ignore
+        }
+        return result
     }
 }

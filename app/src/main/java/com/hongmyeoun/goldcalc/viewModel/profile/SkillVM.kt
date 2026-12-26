@@ -4,18 +4,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME_GEM_3_TIER
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME_GEM_3_TIER_SHORT
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME_GEM_4_TIER
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME_GEM_4_TIER_SHORT
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL_GEM_2_TIER
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL_GEM_2_TIER_SHORT
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL_GEM_3_TIER
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL_GEM_3_TIER_SHORT
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL_GEM_4_TIER
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL_GEM_4_TIER_SHORT
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.PUBLIC_GEM_4_TIER_SHORT
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
+import com.hongmyeoun.goldcalc.model.profile.skills.SkillGem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG
 import com.hongmyeoun.goldcalc.ui.theme.AncientMiddle
@@ -77,18 +67,21 @@ class SkillVM: ViewModel() {
         return gemList.filter { gem -> gem.skill == skill.name }
     }
 
-    private fun typeTrans(gem: Gem): Char {
-        return when(gem.name) {
-            DEAL_GEM_4_TIER -> DEAL_GEM_4_TIER_SHORT
-            COOLTIME_GEM_4_TIER -> COOLTIME_GEM_4_TIER_SHORT
-            DEAL_GEM_3_TIER -> DEAL_GEM_3_TIER_SHORT
-            COOLTIME_GEM_3_TIER -> COOLTIME_GEM_3_TIER_SHORT
-            DEAL_GEM_2_TIER -> DEAL_GEM_2_TIER_SHORT
-            else -> PUBLIC_GEM_4_TIER_SHORT
+    fun gemInfo(gem: Gem): String {
+        val prefix = when {
+            gem.name.contains("성휘") -> "성휘"
+            gem.name.contains("광휘") -> "광휘"
+            else -> "보석"
         }
+        return "$prefix ${gem.level}"
     }
 
-    fun gemInfo(gem: Gem): String {
-        return "${gem.level}${typeTrans(gem)}"
+    fun skillGemInfo(gem: SkillGem): String {
+        val prefix = when {
+            gem.name.contains("성휘") -> "성휘"
+            gem.name.contains("광휘") -> "광휘"
+            else -> "보석"
+        }
+        return "$prefix ${gem.level}"
     }
 }
