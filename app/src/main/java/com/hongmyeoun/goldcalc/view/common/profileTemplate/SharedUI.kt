@@ -311,62 +311,23 @@ fun ArkPassive(
 fun ArkPassive(
     arkPassive: ArkPassive,
 ) {
-    Row {
-        Box(
-            modifier = Modifier.size(width = 58.dp, height = 25.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            GlideImage(
-                model = R.drawable.bg_arkpassive_evolution,
-                contentScale = ContentScale.FillBounds,
-                contentDescription = "진화"
-            )
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = "   ${arkPassive.points[0].value}",
-                color = ArkPassiveEvolution,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center
-            )
+    val totalPoints = arkPassive.stats?.sumOf { it.point } ?: 0
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        arkPassive.title?.let { title ->
+            if (title.isNotEmpty()) {
+                Text(
+                    text = title,
+                    style = titleBoldWhite12().copy(fontSize = 13.sp, color = Color(0xFFFFD200))
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
         }
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Box(
-            modifier = Modifier.size(width = 58.dp, height = 25.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            GlideImage(
-                model = R.drawable.bg_arkpassive_enlightenment,
-                contentScale = ContentScale.FillBounds,
-                contentDescription = "깨달음"
-            )
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = "   ${arkPassive.points[1].value}",
-                color = ArkPassiveEnlightenment,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Box(
-            modifier = Modifier.size(width = 58.dp, height = 25.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            GlideImage(
-                model = R.drawable.bg_arkpassive_leap,
-                contentScale = ContentScale.FillBounds,
-                contentDescription = "도약"
-            )
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = "   ${arkPassive.points[2].value}",
-                color = ArkPassiveLeap,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center
-            )
-        }
+        Text(
+            text = "특성 포인트 $totalPoints",
+            style = normalTextStyle(fontSize = 12.sp, color = Color.White)
+        )
     }
     Spacer(modifier = Modifier.height(8.dp))
 }

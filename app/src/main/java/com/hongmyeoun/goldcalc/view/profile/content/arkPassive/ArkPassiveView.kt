@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Text
@@ -22,24 +25,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.integration.compose.placeholder
 import com.hongmyeoun.goldcalc.model.common.htmlStyledText
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
-import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveNode
+import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveStyle
 import com.hongmyeoun.goldcalc.ui.theme.ImageBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
-import com.hongmyeoun.goldcalc.view.common.TextChip
 import com.hongmyeoun.goldcalc.view.common.noRippleClickable
 import com.hongmyeoun.goldcalc.view.profile.Title
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
+import com.hongmyeoun.goldcalc.view.profile.titleBoldWhite12
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.profile.ArkPassiveVM
 import com.hongmyeoun.goldcalc.viewModel.profile.ProfileVM
@@ -49,30 +51,24 @@ fun ArkPassiveNode(
     viewModel: ProfileVM
 ) {
     val arkPassive by viewModel.arkPassive.collectAsState()
-    val arkPassiveNodes by viewModel.arkPassiveNode.collectAsState()
 
     arkPassive?.let {
-        arkPassiveNodes?.let { arkPassiveNodes ->
-            ArkPassiveView(arkPassive = it, arkPassiveNodes = arkPassiveNodes)
-        }
+        ArkPassiveView(arkPassive = it)
     }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
+@OptIn(ExperimentalGlideComposeApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ArkPassiveView(
     arkPassive: ArkPassive,
-    arkPassiveNodes: List<ArkPassiveNode>,
     viewModel: ArkPassiveVM = viewModel()
 ) {
+    val styles = arkPassive.styles ?: emptyList()
+    val totalPoints = arkPassive.stats?.sumOf { it.point } ?: 0
     val showDialog by viewModel.showDialog.collectAsState()
-    val isDetail by viewModel.isDetail.collectAsState()
 
     if (showDialog) {
-        Description(
-            viewModel = viewModel,
-            arkPassiveNodes = arkPassiveNodes
-        )
+        Description(viewModel = viewModel)
     }
 
     Column(
@@ -80,307 +76,244 @@ fun ArkPassiveView(
             .background(LightGrayTransBG, RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
             .padding(8.dp)
-            .noRippleClickable { viewModel.onDetailClicked() }
     ) {
         Title(
-            title = "아크패시브",
-            onClick = { viewModel.onDetailClicked() }
+            title = "아크 패시브",
+            onClick = {}
         )
         Spacer(modifier = Modifier.height(8.dp))
-        if (isDetail) {
-            if (arkPassive.isArkPassive) {
-                ArkPassiveNodeBox(
-                    arkPassiveType = arkPassive.points[0].name,
-                    arkPassiveNodes = arkPassiveNodes,
-                    arkPassivePoints = arkPassive.points[0].value,
-                    viewModel = viewModel
-                )
-                ArkPassiveNodeBox(
-                    arkPassiveType = arkPassive.points[1].name,
-                    arkPassiveNodes = arkPassiveNodes,
-                    arkPassivePoints = arkPassive.points[1].value,
-                    viewModel = viewModel
-                )
-                ArkPassiveNodeBox(
-                    arkPassiveType = arkPassive.points[2].name,
-                    arkPassiveNodes = arkPassiveNodes,
-                    arkPassivePoints = arkPassive.points[2].value,
-                    viewModel = viewModel
-                )
-            }
-        } else {
+
+        // 1. 전투 스타일 Horizontal Row Section (6 items, leftmost emphasized as title)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.Black.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                .padding(8.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = "전투 스타일",
+                style = titleBoldWhite12().copy(fontSize = 13.sp, color = Color(0xFFFFD200))
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Horizontal Row of 6 styles (leftmost is title/first style emphasized)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Simple(
-                    arkPassiveType = arkPassive.points[0].name,
-                    arkPassivePoints = arkPassive.points[0].value,
-                    arkPassiveRank = arkPassive.points[0].description,
-                    viewModel = viewModel
-                )
-                Simple(
-                    arkPassiveType = arkPassive.points[1].name,
-                    arkPassivePoints = arkPassive.points[1].value,
-                    arkPassiveRank = arkPassive.points[1].description,
-                    viewModel = viewModel
-                )
-                Simple(
-                    arkPassiveType = arkPassive.points[2].name,
-                    arkPassivePoints = arkPassive.points[2].value,
-                    arkPassiveRank = arkPassive.points[2].description,
-                    viewModel = viewModel
-                )
+                for (i in 0 until 6) {
+                    val style = styles.getOrNull(i)
+                    val isFirst = (i == 0)
+                    val displayName = if (isFirst) (arkPassive.title ?: style?.name) else style?.name
+                    val displayIcon = if (isFirst) (arkPassive.icon ?: style?.icon) else style?.icon
+                    val displayTooltip = if (isFirst) style?.tooltip ?: "" else style?.tooltip ?: ""
+
+                    HorizontalStyleNode(
+                        style = style,
+                        fallbackTitle = displayName,
+                        fallbackIcon = displayIcon,
+                        isEmphasized = isFirst,
+                        onClick = {
+                            if (displayName != null && displayIcon != null) {
+                                viewModel.showItemDetail(displayName, displayIcon, displayTooltip)
+                            }
+                        }
+                    )
+                }
             }
         }
-    }
-}
 
+        Spacer(modifier = Modifier.height(8.dp))
 
-@OptIn(ExperimentalGlideComposeApi::class)
-@Composable
-private fun Simple(
-    arkPassiveType: String,
-    arkPassivePoints: Int,
-    arkPassiveRank: String,
-    viewModel: ArkPassiveVM
-) {
-    val arkPassiveColor = viewModel.textColor(arkPassiveType)
-    val arkPassiveIcon = viewModel.arkPassiveIcon(arkPassiveType)
-
-    Box(
-        modifier = Modifier
-            .border(
-                width = 0.5.dp,
-                color = arkPassiveColor,
-                shape = RoundedCornerShape(16.dp),
-            )
-            .padding(12.dp)
-    ) {
+        // 2. 전투 특성 Section
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.Black.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                .padding(8.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                GlideImage(
-                    model = arkPassiveIcon,
-                    loading = placeholder(arkPassiveIcon),
-                    contentDescription = ""
-                )
                 Text(
-                    text = "$arkPassivePoints",
-                    color = arkPassiveColor,
-                    fontSize = 13.sp
+                    text = "전투 특성 $totalPoints",
+                    style = titleBoldWhite12().copy(fontSize = 13.sp, color = Color(0xFFFFD200))
                 )
-                Spacer(modifier = Modifier.width(4.dp))
             }
-            Text(
-                text = arkPassiveRank,
-                color = arkPassiveColor,
-                fontSize = 13.sp
-            )
-        }
-    }
-}
+            Spacer(modifier = Modifier.height(8.dp))
 
-@Composable
-private fun ArkPassiveNodeBox(
-    arkPassiveType: String,
-    arkPassiveNodes: List<ArkPassiveNode>,
-    arkPassivePoints: Int,
-    viewModel: ArkPassiveVM
-) {
-    Column {
-        ArkPassiveNodeTable(arkPassiveType, arkPassivePoints, viewModel)
-        Column(modifier = Modifier.padding(12.dp)) {
-            arkPassiveNodes.forEach {
-                if (it.type == arkPassiveType) {
-                    ArkPassiveContents(
-                        arkPassiveNode = it,
-                        viewModel = viewModel
-                    )
-                    if (it != arkPassiveNodes.last()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+            // 2-column grid of stats
+            FlowRow(
+                maxItemsInEachRow = 2,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                arkPassive.stats?.forEach { stat ->
+                    Row(
+                        modifier = Modifier
+                            .width(170.dp)
+                            .padding(vertical = 4.dp)
+                            .noRippleClickable(onClick = {
+                                viewModel.showItemDetail(stat.name, stat.icon, stat.toolTip)
+                            }),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            GlideImage(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                model = stat.icon,
+                                contentDescription = "특성 아이콘"
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stat.name,
+                                style = normalTextStyle(fontSize = 11.sp, color = Color.White)
+                            )
+                        }
+                        Text(
+                            text = "${stat.point}P",
+                            style = titleBoldWhite12().copy(
+                                fontSize = 11.sp,
+                                color = if (stat.point == 0) Color.Gray else Color.White
+                            )
+                        )
                     }
                 }
             }
         }
     }
+
+    Spacer(modifier = Modifier.height(8.dp))
 }
 
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)
-private fun ArkPassiveNodeTable(
-    arkPassiveType: String,
-    arkPassivePoints: Int,
-    viewModel: ArkPassiveVM
+private fun HorizontalStyleNode(
+    style: ArkPassiveStyle?,
+    fallbackTitle: String? = null,
+    fallbackIcon: String? = null,
+    isEmphasized: Boolean = false,
+    onClick: () -> Unit
 ) {
-    val arkPassiveColor = viewModel.textColor(arkPassiveType)
-    val arkPassiveIcon = viewModel.arkPassiveIcon(arkPassiveType)
+    val name = fallbackTitle ?: style?.name
+    val icon = fallbackIcon ?: style?.icon
+    val isLearned = if (isEmphasized) true else (style?.isLearned == true)
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val size = if (isEmphasized) 40.dp else 34.dp
+    val innerSize = if (isEmphasized) 34.dp else 28.dp
+
+    Column(
+        modifier = Modifier
+            .width(46.dp)
+            .noRippleClickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .border(
-                    width = 0.5.dp,
-                    color = arkPassiveColor,
-                    shape = RoundedCornerShape(16.dp),
+                .size(size)
+                .background(
+                    color = if (isEmphasized) Color(0xFF443300) else Color.Transparent,
+                    shape = CircleShape
                 )
-                .padding(4.dp)
+                .clip(CircleShape)
+                .border(
+                    width = if (isEmphasized) 2.dp else 0.dp,
+                    color = if (isEmphasized) Color(0xFFFFD200) else Color.Transparent,
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            icon?.let {
+                GlideImage(
+                    modifier = Modifier
+                        .size(innerSize)
+                        .clip(CircleShape),
+                    model = it,
+                    contentScale = ContentScale.Crop,
+                    contentDescription = name
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(LightGrayTransBG, RoundedCornerShape(4.dp))
+                .padding(horizontal = 2.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = name ?: "",
+                style = normalTextStyle(fontSize = 7.5.sp, color = if (isLearned) Color.White else Color.Gray),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalGlideComposeApi::class)
+private fun Description(
+    viewModel: ArkPassiveVM
+) {
+    val name by viewModel.selectedItemName.collectAsState()
+    val icon by viewModel.selectedItemIcon.collectAsState()
+    val tooltip by viewModel.selectedItemTooltip.collectAsState()
+
+    val (parsedTitle, parsedDesc) = viewModel.parseArkPassiveTooltip(tooltip ?: "")
+
+    Dialog(
+        onDismissRequest = { viewModel.onDismissRequest() }
+    ) {
+        Column(
+            modifier = Modifier
+                .background(ImageBG, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            horizontalAlignment = Alignment.Start
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                GlideImage(
-                    model = arkPassiveIcon,
-                    loading = placeholder(arkPassiveIcon),
-                    contentDescription = ""
-                )
+                icon?.let {
+                    GlideImage(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        model = it,
+                        contentDescription = "아이콘"
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 Text(
-                    text = "$arkPassiveType ",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+                    text = name ?: parsedTitle,
+                    style = titleTextStyle(fontSize = 15.sp, color = Color(0xFFFFD200))
                 )
-                Text(
-                    text = "$arkPassivePoints",
-                    color = arkPassiveColor,
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.width(4.dp))
             }
-        }
-        Divider(
-            modifier = Modifier.align(Alignment.CenterVertically),
-            thickness = 0.5.dp,
-            color = arkPassiveColor,
-        )
-    }
-}
 
-@Composable
-@OptIn(ExperimentalGlideComposeApi::class)
-private fun ArkPassiveContents(
-    arkPassiveNode: ArkPassiveNode,
-    viewModel: ArkPassiveVM
-) {
-    val arkPassiveColor = viewModel.textColor(arkPassiveNode.type)
+            Spacer(modifier = Modifier.height(8.dp))
+            Divider()
+            Spacer(modifier = Modifier.height(8.dp))
 
-    Row(
-        modifier = Modifier.noRippleClickable { viewModel.onClicked(arkPassiveNode.name) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlideImage(
-            modifier = Modifier.clip(RoundedCornerShape(16.dp)),
-            model = arkPassiveNode.icon,
-            contentDescription = "아크패시브 노드 아이콘"
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = arkPassiveNode.tier,
-            color = Color.White,
-            fontSize = 12.sp
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = "${arkPassiveNode.name} ${arkPassiveNode.level}",
-            color = arkPassiveColor,
-            fontSize = 12.sp
-        )
-    }
-}
-
-@Composable
-private fun Description(
-    viewModel: ArkPassiveVM,
-    arkPassiveNodes: List<ArkPassiveNode>,
-) {
-    val arkPassiveNode = viewModel.getArkPassive(arkPassiveNodes)
-
-    arkPassiveNode?.let {
-        Dialog(
-            onDismissRequest = { viewModel.onDismissRequest() }
-        ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .background(ImageBG, RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.Start
+                    .background(LightGrayBG, RoundedCornerShape(4.dp))
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
                 Text(
-                    text = "아크패시브 노드",
-                    style = titleTextStyle()
+                    text = htmlStyledText(parsedDesc.ifEmpty { tooltip ?: "" }),
+                    style = normalTextStyle(fontSize = 12.sp),
+                    lineHeight = 16.sp,
+                    softWrap = true
                 )
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Divider()
-                Spacer(modifier = Modifier.height(8.dp))
-
-                ArkPassiveDetail(arkPassiveNode = arkPassiveNode, viewModel = viewModel)
             }
         }
-    }
-}
-
-@Composable
-@OptIn(ExperimentalGlideComposeApi::class)
-private fun ArkPassiveDetail(
-    arkPassiveNode: ArkPassiveNode,
-    viewModel: ArkPassiveVM
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        GlideImage(
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(8.dp)),
-            model = arkPassiveNode.icon,
-            contentDescription = "각인 아이콘"
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = arkPassiveNode.name,
-            style = titleTextStyle(
-                fontSize = 15.sp,
-                color = viewModel.textColor(arkPassiveNode.type)
-            )
-        )
-
-        Spacer(modifier = Modifier.width(4.dp))
-        TextChip(
-            text = arkPassiveNode.tier,
-            borderless = true,
-            customBGColor = LightGrayBG
-        )
-
-        Spacer(modifier = Modifier.width(4.dp))
-        TextChip(
-            text = arkPassiveNode.type,
-            borderless = true,
-            textColor = viewModel.textColor(arkPassiveNode.type)
-        )
-    }
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Box(
-        modifier = Modifier
-            .background(LightGrayBG, RoundedCornerShape(4.dp))
-            .fillMaxWidth()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = htmlStyledText(arkPassiveNode.script),
-            style = normalTextStyle(fontSize = 12.sp),
-            lineHeight = 16.sp,
-            softWrap = true
-        )
     }
 }

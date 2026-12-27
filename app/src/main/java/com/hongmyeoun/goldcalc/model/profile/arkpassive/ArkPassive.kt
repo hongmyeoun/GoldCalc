@@ -9,17 +9,7 @@ data class ArkPassive(
     @SerializedName("Stats") val stats: List<ArkPassiveStat>?
 ) {
     val isArkPassive: Boolean
-        get() = !stats.isNullOrEmpty() || !styles.isNullOrEmpty()
-
-    val points: List<ArkPassivePointCompat>
-        get() = stats?.map { stat ->
-            ArkPassivePointCompat(
-                name = stat.name,
-                value = stat.point,
-                description = "",
-                tooltip = stat.toolTip
-            )
-        } ?: emptyList()
+        get() = !styles.isNullOrEmpty() || !stats.isNullOrEmpty()
 }
 
 data class ArkPassiveStyle(
@@ -34,13 +24,6 @@ data class ArkPassiveStat(
     @SerializedName("Icon") val icon: String,
     @SerializedName("Point") val point: Int,
     @SerializedName("ToolTip") val toolTip: String
-)
-
-data class ArkPassivePointCompat(
-    val name: String,
-    val value: Int,
-    val description: String,
-    val tooltip: String
 )
 
 data class ArkPassiveNode(
