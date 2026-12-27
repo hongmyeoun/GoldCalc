@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
@@ -36,7 +38,7 @@ fun Simple(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             skills.forEach {
-                if (it.level > 3) {
+                if (it.level > 3 || it.damageGem != null || it.hasteGem != null || it.gem || it.tripods.any { tripod -> tripod.isSelected }) {
                     Row(
                         modifier = Modifier
                             .padding(4.dp)
@@ -87,19 +89,25 @@ private fun SkillGems(
         verticalAlignment = Alignment.CenterVertically
     ) {
         it.damageGem?.let { gem ->
+            val levelNum = Regex("\\d+").find(gem.level)?.value ?: gem.level
             TextChip(
-                text = viewModel.skillGemInfo(gem),
-                customBGColor = viewModel.getGradeBG(gem.grade),
-                borderless = true
+                text = "Lv.$levelNum",
+                customBGColor = Color(0xFFD32F2F), // Red for damage slot
+                borderless = true,
+                customPadding = Modifier.padding(start = 5.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
+                customRoundedCornerSize = 4.dp
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
 
         it.hasteGem?.let { gem ->
+            val levelNum = Regex("\\d+").find(gem.level)?.value ?: gem.level
             TextChip(
-                text = viewModel.skillGemInfo(gem),
-                customBGColor = viewModel.getGradeBG(gem.grade),
-                borderless = true
+                text = "Lv.$levelNum",
+                customBGColor = Color(0xFF1976D2), // Blue for haste slot
+                borderless = true,
+                customPadding = Modifier.padding(start = 5.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
+                customRoundedCornerSize = 4.dp
             )
             Spacer(modifier = Modifier.width(4.dp))
         }
@@ -107,13 +115,14 @@ private fun SkillGems(
         if (it.damageGem == null && it.hasteGem == null && it.gem) {
             val equipGemList = gemList.filter { gem -> gem.skill == it.name }
             equipGemList.forEach { gem ->
-                val gemInfo = viewModel.gemInfo(gem)
-                val padding = if (gemInfo.length >= 3 && equipGemList.size > 1) {
-                    Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)
-                } else {
-                    Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 2.dp)
-                }
-                TextChip(text = gemInfo, borderless = true, customPadding = padding)
+                val color = if (gem.type == DEAL) Color(0xFFD32F2F) else Color(0xFF1976D2)
+                TextChip(
+                    text = "Lv.${gem.level}",
+                    customBGColor = color,
+                    borderless = true,
+                    customPadding = Modifier.padding(start = 5.dp, end = 5.dp, top = 2.dp, bottom = 2.dp),
+                    customRoundedCornerSize = 4.dp
+                )
                 Spacer(modifier = Modifier.width(4.dp))
             }
         }

@@ -3,6 +3,7 @@ package com.hongmyeoun.goldcalc.view.profile.content.skill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,37 +23,57 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
+import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.model.profile.skills.SkillGem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
-import com.hongmyeoun.goldcalc.model.profile.skills.Tripods
-import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
-import com.hongmyeoun.goldcalc.ui.theme.PurpleQual
+import com.hongmyeoun.goldcalc.ui.theme.BlackTransBG
 import com.hongmyeoun.goldcalc.view.common.TextChip
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
+import com.hongmyeoun.goldcalc.view.profile.titleBoldWhite12
 import com.hongmyeoun.goldcalc.viewModel.profile.SkillVM
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Detail(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
     ) {
-        skills.forEach {
-            if (it.level > 3) {
-                DetailItem(it, gemList, viewModel)
-                Spacer(modifier = Modifier.height(8.dp))
+        FlowRow(
+            maxItemsInEachRow = 2,
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            skills.forEach {
+                if (it.level > 3 || it.damageGem != null || it.hasteGem != null || it.gem || it.tripods.any { tripod -> tripod.isSelected }) {
+                    Box(
+                        modifier = Modifier
+                            .padding(3.dp)
+                            .weight(1f)
+                    ) {
+                        DetailItem(it, gemList, viewModel)
+                    }
+                }
+                if (it == skills.last()) {
+                    if (skills.size % 2 == 1) {
+                        Spacer(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .weight(1f)
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
+@OptIn(ExperimentalGlideComposeApi::class)
 private fun DetailItem(
     it: Skills,
     gemList: List<Gem>?,
@@ -66,190 +88,144 @@ private fun DetailItem(
             )
             .padding(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SkillIcon(it)
-            Spacer(modifier = Modifier.width(4.dp))
-
-            Tripods(it, viewModel)
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-
-        gemList?.let { gemList ->
-            if (it.damageGem != null || it.hasteGem != null || it.gem) {
-                SkillGemsDetail(it, gemList, viewModel)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Tripods(it: Skills, viewModel: SkillVM) {
-    Column(horizontalAlignment = Alignment.Start) {
+        // Top Row: Skill Icon (left) + Skill Name & Level
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextChip(text = "${it.level}", customTextSize = 12.sp, customBGColor = PurpleQual)
-            Spacer(modifier = Modifier.width(8.dp))
+            SkillIcon(it, isSimple = true, showTripodBadgeBottomEnd = true)
+            Spacer(modifier = Modifier.width(6.dp))
 
-            Text(
-                text = it.name,
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = it.name,
+                    style = titleBoldWhite12().copy(fontSize = 12.sp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Lv.${it.level}",
+                    style = normalTextStyle(fontSize = 10.sp, color = Color.Gray)
+                )
+            }
+        }
 
-            it.tripods.let { tripods ->
-                var selectedIndex = 0
+        Spacer(modifier = Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-
-                    tripods.forEach { tripod ->
-                        if (tripod.isSelected) {
-                            TextChip(
-                                text = "${tripod.slot}",
-                                borderless = true,
-                                customTextSize = 14.sp,
-                                customRoundedCornerSize = 30.dp,
-                                customBGColor = viewModel.getIndexColor(selectedIndex)
+        // Content Row: Tripods on the left + Gems on the right, horizontally aligned
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left: Tripods aligned under the skill icon
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                it.tripods.forEach { tripod ->
+                    if (tripod.isSelected) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 0.5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GlideImage(
+                                modifier = Modifier.size(12.dp),
+                                model = tripod.icon,
+                                contentDescription = "트라이포드 아이콘"
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-
-                            selectedIndex++
+                            Text(
+                                text = tripod.name,
+                                style = normalTextStyle(fontSize = 10.sp, color = Color(0xFFC5E1A5))
+                            )
                         }
                     }
-
                 }
-
             }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
 
-        FlowRow(
-            verticalArrangement = Arrangement.Center,
-            maxItemsInEachRow = 3
-        ) {
-            it.tripods.let { tripods ->
-                var selectedIndex = 0
-                tripods.forEach { tripod ->
-                    if (tripod.isSelected) {
-                        TripodInfo(tripod, viewModel, selectedIndex)
-                        selectedIndex++
-                    }
+            // Right: Gems placed to the right of the tripods
+            gemList?.let { gemList ->
+                if (it.damageGem != null || it.hasteGem != null || it.gem) {
+                    SkillGemsDetail(it, gemList, viewModel)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TripodInfo(
-    tripod: Tripods,
-    viewModel: SkillVM,
-    selectedIndex: Int
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TextChip(
-            text = "${tripod.slot}",
-            borderless = true,
-            customBGColor = viewModel.getIndexColor(selectedIndex)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-
-        Text(
-            text = tripod.name,
-            style = normalTextStyle(color = viewModel.getIndexColor(selectedIndex), fontSize = 12.sp)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
     }
 }
 
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)
+fun SkillIcon(
+    it: Skills,
+    isSimple: Boolean = false,
+    showTripodBadgeBottomEnd: Boolean = false
+) {
+    val iconSize = 32.dp
+    Box(
+        modifier = Modifier.size(iconSize),
+        contentAlignment = Alignment.Center
+    ) {
+        GlideImage(
+            modifier = Modifier
+                .size(iconSize)
+                .clip(CircleShape),
+            model = it.icon,
+            contentScale = ContentScale.Crop,
+            contentDescription = "스킬 아이콘"
+        )
+
+        var tripodSlots = ""
+        it.tripods.forEach { tripods ->
+            if (tripods.isSelected) {
+                tripodSlots += tripods.slot.toString()
+            }
+        }
+
+        if (tripodSlots.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .align(if (showTripodBadgeBottomEnd) Alignment.BottomEnd else Alignment.TopStart)
+                    .padding(1.dp)
+            ) {
+                TextChip(
+                    text = tripodSlots,
+                    borderless = true,
+                    customBGColor = BlackTransBG,
+                    customRoundedCornerSize = 4.dp,
+                    customTextSize = 7.sp,
+                    customPadding = Modifier.padding(start = 1.dp, end = 1.dp, top = 0.dp, bottom = 0.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SkillGemsDetail(
     it: Skills,
     gemList: List<Gem>,
     viewModel: SkillVM
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.End
+    Row(
+        verticalAlignment = Alignment.CenterVertically
     ) {
         it.damageGem?.let { gem ->
-            SkillGemItem(gem, viewModel)
+            SkillGemBadgeItem(gem, Color(0xFFD32F2F), viewModel)
+            Spacer(modifier = Modifier.width(3.dp))
         }
         it.hasteGem?.let { gem ->
-            SkillGemItem(gem, viewModel)
+            SkillGemBadgeItem(gem, Color(0xFF1976D2), viewModel)
+            Spacer(modifier = Modifier.width(3.dp))
         }
 
         if (it.damageGem == null && it.hasteGem == null && it.gem) {
             val equipGemList = viewModel.gemFiltering(gemList, it)
-
             equipGemList.forEach { gem ->
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GlideImage(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .border(
-                                width = 1.dp,
-                                color = Color.White,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .background(
-                                brush = viewModel.getItemBG(gem.grade),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .clip(RoundedCornerShape(10.dp)),
-                        model = gem.gemIcon,
-                        contentScale = ContentScale.Crop,
-                        contentDescription = "보석"
-                    )
-                    Column {
-                        Row {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            TextChip(
-                                text = gem.name,
-                                customTextSize = 12.sp,
-                                borderless = true,
-                                customBGColor = viewModel.getGradeBG(gem.grade)
-                            )
-                        }
-                        Column(
-                            modifier = Modifier
-                                .padding(start = 8.dp, end = 24.dp)
-                                .background(LightGrayTransBG, RoundedCornerShape(4.dp))
-                                .fillMaxWidth()
-                                .padding(8.dp)
-                        ) {
-                            gem.effects.forEach { eff ->
-                                Text(
-                                    text = eff,
-                                    style = normalTextStyle()
-                                )
-                            }
-                            if (gem.option.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = gem.option,
-                                    style = normalTextStyle()
-                                )
-                            }
-                        }
-                    }
-                }
+                val color = if (gem.type == DEAL) Color(0xFFD32F2F) else Color(0xFF1976D2)
+                LegacyGemBadgeItem(gem, color, viewModel)
+                Spacer(modifier = Modifier.width(3.dp))
             }
         }
     }
@@ -257,41 +233,77 @@ private fun SkillGemsDetail(
 
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)
-private fun SkillGemItem(
+private fun SkillGemBadgeItem(
     gem: SkillGem,
+    slotColor: Color,
     viewModel: SkillVM
 ) {
-    Spacer(modifier = Modifier.height(4.dp))
-    Row(
-        verticalAlignment = Alignment.CenterVertically
+    val levelNum = Regex("\\d+").find(gem.level)?.value ?: gem.level
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .background(
+                brush = viewModel.getItemBG(gem.grade),
+                shape = RoundedCornerShape(6.dp)
+            )
+            .clip(RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center
     ) {
         GlideImage(
-            modifier = Modifier
-                .size(54.dp)
-                .border(
-                    width = 1.dp,
-                    color = Color.White,
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .background(
-                    brush = viewModel.getItemBG(gem.grade),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .clip(RoundedCornerShape(10.dp)),
+            modifier = Modifier.size(28.dp),
             model = gem.icon,
             contentScale = ContentScale.Crop,
-            contentDescription = "보석"
+            contentDescription = "보석 아이콘"
         )
-        Column {
-            Row {
-                Spacer(modifier = Modifier.width(8.dp))
-                TextChip(
-                    text = gem.name,
-                    customTextSize = 12.sp,
-                    borderless = true,
-                    customBGColor = viewModel.getGradeBG(gem.grade)
-                )
-            }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(slotColor, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Lv.$levelNum",
+                style = normalTextStyle(fontSize = 8.sp, color = Color.White)
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalGlideComposeApi::class)
+private fun LegacyGemBadgeItem(
+    gem: Gem,
+    slotColor: Color,
+    viewModel: SkillVM
+) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .background(
+                brush = viewModel.getItemBG(gem.grade),
+                shape = RoundedCornerShape(6.dp)
+            )
+            .clip(RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        GlideImage(
+            modifier = Modifier.size(28.dp),
+            model = gem.gemIcon,
+            contentScale = ContentScale.Crop,
+            contentDescription = "보석 아이콘"
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(slotColor, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Lv.${gem.level}",
+                style = normalTextStyle(fontSize = 8.sp, color = Color.White)
+            )
         }
     }
 }
