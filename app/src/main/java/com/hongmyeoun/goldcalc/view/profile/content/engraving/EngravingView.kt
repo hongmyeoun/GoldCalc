@@ -34,6 +34,7 @@ import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravings
 import com.hongmyeoun.goldcalc.ui.theme.ImageBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayTransBG
+import com.hongmyeoun.goldcalc.view.common.TextChip
 import com.hongmyeoun.goldcalc.view.common.noRippleClickable
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
@@ -84,14 +85,14 @@ private fun ArkPassive(
     skillEngravings: List<SkillEngravings>,
     viewModel: EngravingVM
 ) {
-    skillEngravings.sortedByDescending { it.abilityStoneLevel }.forEach {
+    skillEngravings.forEach {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .noRippleClickable { viewModel.onClicked(it.name) },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val textSize = if (it.abilityStoneLevel != null) viewModel.textSize(it.name.length) else 15.sp
+            val textSize = viewModel.textSize(it.name.length)
 
             Text(
                 text = it.name,
@@ -103,15 +104,13 @@ private fun ArkPassive(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (it.abilityStoneLevel != null) {
-                    GlideImage(
-                        modifier = Modifier.size(16.dp),
-                        model = viewModel.stoneImg(it.name),
-                        contentDescription = "어빌리티 활성도"
-                    )
-                    Text(
-                        text = "Lv.${it.abilityStoneLevel}",
-                        style = titleTextStyle(fontSize = 12.sp, color = viewModel.textColor(it.grade ?: GRADE_EPIC))
+                if (it.enhanceLevel > 0) {
+                    TextChip(
+                        text = "Lv.${it.enhanceLevel}",
+                        customBGColor = LightGrayBG,
+                        borderless = true,
+                        customTextSize = 10.sp,
+                        customPadding = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                 }
@@ -250,23 +249,6 @@ private fun ArkPassiveDetail(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.Center
         ) {
-            if (it.abilityStoneLevel != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    GlideImage(
-                        modifier = Modifier.size(16.dp),
-                        model = viewModel.stoneImg(it.name),
-                        contentDescription = "어빌리티 활성도"
-                    )
-                    Text(
-                        text = "Lv.${it.abilityStoneLevel}",
-                        style = titleTextStyle(fontSize = 14.sp, color = viewModel.textColor(it.grade ?: GRADE_EPIC))
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
             if (it.grade != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically

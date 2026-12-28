@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.GRADE_EPIC
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.GRADE_LEGENDARY
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.PENALTY_ENGRAVINGS
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravings
 import com.hongmyeoun.goldcalc.ui.theme.EpicTextColor
 import com.hongmyeoun.goldcalc.ui.theme.LegendaryTextColor
@@ -32,10 +31,6 @@ class EngravingVM: ViewModel() {
 
     fun getEngraving(skillEngravings: List<SkillEngravings>): SkillEngravings? {
         return skillEngravings.find { it.name == _engravingName.value }
-    }
-
-    fun stoneImg(name: String): Int {
-        return if (name in PENALTY_ENGRAVINGS) R.drawable.img_penalty_ability_stone else R.drawable.img_awaken_ability_stone
     }
 
     fun engGrade(grade: String): Int {

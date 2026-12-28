@@ -1,24 +1,19 @@
 package com.hongmyeoun.goldcalc.view.profile.content.engraving
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Divider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -73,39 +68,9 @@ fun Stats(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp)),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Simple(
-            charDetail = profile,
-            default = true,
-            onClick = { viewModel.onDefaultClicked() }
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Simple(
-            charDetail = profile,
-            default = false,
-            onClick = { viewModel.onCombatClicked() }
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Simple(
-    charDetail: SearchedCharacterDetail,
-    default: Boolean,
-    onClick: () -> Unit
-) {
-    val title = if (default) EquipmentConsts.DEFAULT_STAT else EquipmentConsts.COMBAT_STAT
-    val typeList = if (default) EquipmentConsts.DEFAULT_STAT_LIST else EquipmentConsts.COMBAT_STAT_LIST
-    val maxItem = if (default) 1 else 2
-
-    Column(
-        modifier = Modifier
             .background(LightGrayTransBG, RoundedCornerShape(8.dp))
             .clip(RoundedCornerShape(8.dp))
+            .padding(vertical = 4.dp)
     ) {
         Box(
             modifier = Modifier
@@ -115,57 +80,131 @@ private fun Simple(
         ) {
             Text(
                 modifier = Modifier.fillMaxWidth(),
-                text = title,
+                text = "특성 및 성향",
                 style = titleTextStyle(fontSize = 13.sp),
                 textAlign = TextAlign.Center
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
 
-        FlowRow(
-            modifier = Modifier.noRippleClickable { onClick() },
-            maxItemsInEachRow = maxItem
+        // 1. Combat Stats (전투 특성 + 기량) in 2 columns
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .noRippleClickable { viewModel.onCombatClicked() }
+                .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
-            charDetail.stats.forEach { stat ->
-                if (stat.type in typeList) {
-                    Row(
-                        modifier = Modifier
-                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
-                            .weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
+            val combatStats = profile.stats.filter { it.type in EquipmentConsts.COMBAT_STAT_LIST }
+            combatStats.chunked(2).forEach { rowStats ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    rowStats.forEach { stat ->
+                        Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxWidth(),
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stat.type,
+                                style = normalTextStyle(color = OrangeQual, fontSize = 12.sp),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stat.value,
+                                style = normalTextStyle(fontSize = 12.sp)
+                            )
+                        }
+                    }
+                    if (rowStats.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        Divider(color = Color.DarkGray, thickness = 0.5.dp)
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 2. Basic Stats (기본 특성: 공격력, 최대 생명력)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .noRippleClickable { viewModel.onDefaultClicked() }
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            profile.stats.forEach { stat ->
+                if (stat.type in EquipmentConsts.DEFAULT_STAT_LIST) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
                             text = stat.type,
                             style = normalTextStyle(color = OrangeQual, fontSize = 12.sp),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
                             text = stat.value,
-                            style = normalTextStyle(fontSize = 12.sp),
-                            textAlign = TextAlign.End
+                            style = normalTextStyle(fontSize = 12.sp)
                         )
                     }
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        Divider(color = Color.DarkGray, thickness = 0.5.dp)
         Spacer(modifier = Modifier.height(4.dp))
 
-        Icon(
+        // 3. Other Stats / Tendencies (기타 특성: 지성, 담력, 매력, 친절 - point only) in 2 columns
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.CenterHorizontally)
-                .size(16.dp),
-            imageVector = Icons.Default.KeyboardArrowDown,
-            tint = Color.White,
-            contentDescription = "더보기"
-        )
-        Spacer(modifier = Modifier.height(4.dp))
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            profile.tendencies.chunked(2).forEach { rowTendencies ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    rowTendencies.forEach { tendency ->
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = tendency.type,
+                                style = normalTextStyle(color = OrangeQual, fontSize = 12.sp),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${tendency.point}",
+                                style = normalTextStyle(fontSize = 12.sp)
+                            )
+                        }
+                    }
+                    if (rowTendencies.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
@@ -177,7 +216,7 @@ fun Details(
 ) {
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
-    val maxColumnHeight = (screenHeight * 0.8f) // 화면 높이의 80%
+    val maxColumnHeight = (screenHeight * 0.8f)
 
     val title = if (default) EquipmentConsts.DEFAULT_STAT else EquipmentConsts.COMBAT_STAT
     val typeList = if (default) EquipmentConsts.DEFAULT_STAT_LIST else EquipmentConsts.COMBAT_STAT_LIST

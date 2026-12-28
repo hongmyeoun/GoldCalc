@@ -20,7 +20,6 @@ data class SkillEngravings(
     val description: String,
     val grade: String,
     val enhanceLevel: Int,
-    val abilityStoneLevel: Int? = null,
     val icon: String? = null,
     val awakenEngravingsPoint: String? = null
 )
