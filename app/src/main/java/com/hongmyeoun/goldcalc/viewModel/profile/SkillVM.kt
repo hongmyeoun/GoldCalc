@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
-import com.hongmyeoun.goldcalc.model.profile.skills.SkillGem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG
 import com.hongmyeoun.goldcalc.ui.theme.AncientMiddle
@@ -54,34 +53,7 @@ class SkillVM: ViewModel() {
         return itemBG
     }
 
-    fun getIndexColor(index: Int): Color {
-        val indexColor = when(index) {
-            0 -> GreenQual
-            1 -> BlueQual
-            else -> OrangeQual
-        }
-        return indexColor
-    }
-
     fun gemFiltering(gemList: List<Gem>, skill: Skills): List<Gem> {
         return gemList.filter { gem -> gem.skill == skill.name }
-    }
-
-    fun gemInfo(gem: Gem): String {
-        val prefix = when {
-            gem.name.contains("성휘") -> "성휘"
-            gem.name.contains("광휘") -> "광휘"
-            else -> "보석"
-        }
-        return "$prefix ${gem.level}"
-    }
-
-    fun skillGemInfo(gem: SkillGem): String {
-        val prefix = when {
-            gem.name.contains("성휘") -> "성휘"
-            gem.name.contains("광휘") -> "광휘"
-            else -> "보석"
-        }
-        return "$prefix ${gem.level}"
     }
 }

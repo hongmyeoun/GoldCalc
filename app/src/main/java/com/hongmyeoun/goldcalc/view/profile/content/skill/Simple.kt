@@ -24,11 +24,10 @@ import com.hongmyeoun.goldcalc.model.profile.skills.Skills
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
 import com.hongmyeoun.goldcalc.view.profile.titleBoldWhite12
 import com.hongmyeoun.goldcalc.view.common.TextChip
-import com.hongmyeoun.goldcalc.viewModel.profile.SkillVM
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Simple(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
+fun Simple(skills: List<Skills>, gemList: List<Gem>?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -60,7 +59,7 @@ fun Simple(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
                             Spacer(modifier = Modifier.height(4.dp))
 
                             gemList?.let { gemList ->
-                                SkillGems(it, gemList, viewModel)
+                                SkillGems(it, gemList)
                             }
                         }
                     }
@@ -82,8 +81,7 @@ fun Simple(skills: List<Skills>, gemList: List<Gem>?, viewModel: SkillVM) {
 @Composable
 private fun SkillGems(
     it: Skills,
-    gemList: List<Gem>,
-    viewModel: SkillVM
+    gemList: List<Gem>
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically

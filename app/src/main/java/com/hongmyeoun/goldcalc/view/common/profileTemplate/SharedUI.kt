@@ -311,7 +311,6 @@ fun ArkPassive(
 fun ArkPassive(
     arkPassive: ArkPassive,
 ) {
-    val totalPoints = arkPassive.stats?.sumOf { it.point } ?: 0
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -319,15 +318,11 @@ fun ArkPassive(
             if (title.isNotEmpty()) {
                 Text(
                     text = title,
-                    style = titleBoldWhite12().copy(fontSize = 13.sp, color = Color(0xFFFFD200))
+                    style = titleBoldWhite12().copy(fontSize = 18.sp, color = Color(0xFFFFD200))
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
         }
-        Text(
-            text = "특성 포인트 $totalPoints",
-            style = normalTextStyle(fontSize = 12.sp, color = Color.White)
-        )
     }
     Spacer(modifier = Modifier.height(8.dp))
 }

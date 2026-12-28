@@ -65,32 +65,6 @@ fun SearchProfile(
             contentDescription = "캐릭터 이미지"
         )
 
-        if (arkPassive.isArkPassive) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.BottomEnd
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    GlideImage(
-                        modifier = Modifier.size(52.dp),
-                        model = NetworkConfig.ARK_PASSIVE_ACTIVATION_ICON,
-                        contentDescription = "아크패시브 활성화"
-                    )
-                    Text(
-                        text = "아크 패시브",
-                        style = normalTextStyle(color = YellowWarn, fontSize = 12.sp)
-                    )
-                    Text(
-                        text = "적용중",
-                        style = normalTextStyle(color = YellowWarn, fontSize = 12.sp)
-                    )
-                }
-            }
-        }
-
-
         DefaultsProfilesWithGetButton(
             profile = profile,
             arkPassive = arkPassive,

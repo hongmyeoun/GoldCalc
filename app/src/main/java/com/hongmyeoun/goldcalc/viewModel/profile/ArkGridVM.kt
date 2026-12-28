@@ -3,6 +3,10 @@ package com.hongmyeoun.goldcalc.viewModel.profile
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
+import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGrid
+import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridDetail
+import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridSlot
+import com.hongmyeoun.goldcalc.model.profile.arkGrid.CoreMilestone
 import com.hongmyeoun.goldcalc.ui.theme.AncientColor
 import com.hongmyeoun.goldcalc.ui.theme.AncientMiddle
 import com.hongmyeoun.goldcalc.ui.theme.EpicTextColor
@@ -18,11 +22,17 @@ class ArkGridVM : ViewModel() {
     private val _showDialog = MutableStateFlow(false)
     val showDialog: StateFlow<Boolean> = _showDialog
 
-    private val _isDetail = MutableStateFlow(false)
-    val isDetail: StateFlow<Boolean> = _isDetail
+    private val _selectedSlot = MutableStateFlow<ArkGridSlot?>(null)
+    val selectedSlot: StateFlow<ArkGridSlot?> = _selectedSlot
 
-    fun onDetailClicked() {
-        _isDetail.value = !_isDetail.value
+    fun onCoreClicked(slot: ArkGridSlot) {
+        _selectedSlot.value = slot
+        _showDialog.value = true
+    }
+
+    fun onDismissRequest() {
+        _showDialog.value = false
+        _selectedSlot.value = null
     }
 
     fun getGradeBG(grade: String, brightAncient: Boolean = true): Color {

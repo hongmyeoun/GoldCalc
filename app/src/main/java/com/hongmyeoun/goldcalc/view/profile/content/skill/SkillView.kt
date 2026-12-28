@@ -71,7 +71,7 @@ fun SkillView(
         if (isDetail) {
             Detail(skills, gemList, viewModel)
         } else {
-            Simple(skills, gemList, viewModel)
+            Simple(skills, gemList)
         }
     }
     Spacer(modifier = Modifier.height(8.dp))

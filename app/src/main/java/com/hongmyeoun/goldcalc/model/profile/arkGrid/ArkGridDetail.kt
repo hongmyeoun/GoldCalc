@@ -5,6 +5,11 @@ import com.google.gson.JsonParser
 import com.hongmyeoun.goldcalc.model.constants.TooltipStrings
 import com.hongmyeoun.goldcalc.model.profile.Common
 
+data class CoreMilestone(
+    val point: String,
+    val description: String
+)
+
 class ArkGridDetail(private val arkGrid: ArkGrid) {
     fun getArkGridDetail(): List<ArkGridCoreAndGemsTooltips> {
         val arkGridSlots = mutableListOf<ArkGridCoreAndGemsTooltips>()
@@ -25,6 +30,54 @@ class ArkGridDetail(private val arkGrid: ArkGrid) {
         }
 
         return arkGridSlots
+    }
+
+    fun parseCoreMilestonesAndCondition(tooltipStr: String): Pair<List<CoreMilestone>, String> {
+        val milestones = mutableListOf<CoreMilestone>()
+        var condition = ""
+        try {
+            val json = JsonParser.parseString(tooltipStr).asJsonObject
+            for (i in 0..15) {
+                val key = Common.currentElementKey(i)
+                if (json.has(key)) {
+                    val element = json.get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+                    val value = element?.get("value")
+                    if (value != null && value.isJsonObject) {
+                        val sub = value.asJsonObject
+                        val t0 = sub.get("Element_000")?.asString ?: ""
+                        val t1 = sub.get("Element_001")?.asString ?: ""
+                        val cleanT0 = t0.replace(Regex("<.*?>"), "").trim()
+
+                        if (cleanT0.contains("코어 옵션") && !cleanT0.contains("조건")) {
+                            val cleaned = t1.replace(Regex("(?i)<br\\s*/?>"), "\n")
+                            cleaned.split("\n").forEach { line ->
+                                val rawLine = line.trim()
+                                val match = Regex("(?i)\\[?(\\d+P)\\]?").find(rawLine)
+                                if (match != null) {
+                                    val pt = match.groupValues[1]
+                                    val matchRange = match.range
+                                    var descWithHtml = rawLine.substring(matchRange.last + 1).trim()
+                                    descWithHtml = descWithHtml.replace(Regex("(?i)^</?font[^>]*>"), "").trim()
+
+                                    if (descWithHtml.isNotEmpty()) {
+                                        milestones.add(CoreMilestone(if (pt.endsWith("P")) pt else "${pt}P", descWithHtml))
+                                    }
+                                } else if (rawLine.isNotEmpty()) {
+                                    if (milestones.isNotEmpty()) {
+                                        val last = milestones.last()
+                                        milestones[milestones.size - 1] = last.copy(description = "${last.description}\n$rawLine")
+                                    }
+                                }
+                            }
+                        } else if (cleanT0.contains("조건")) {
+                            condition = t1
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return Pair(milestones.distinctBy { it.point + it.description }, condition)
     }
 
     private fun getCoreType(tooltips: JsonObject): Boolean {
