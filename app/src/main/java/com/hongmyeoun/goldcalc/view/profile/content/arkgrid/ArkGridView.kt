@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -30,6 +36,7 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.common.htmlStyledText
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGrid
+import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridCoreAndGemsTooltips
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridCoreMaster
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridEffects
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridSlot
@@ -56,10 +63,11 @@ fun ArkGrid(
     val arkGridDetail by viewModel.arkGridDetail.collectAsState()
 
     arkGrid?.let {
-        arkGridDetail?.let { _ ->
+        arkGridDetail?.let { details ->
             ArkGridView(
                 arkGrid = it,
-                arkTitle = arkPassive?.title
+                arkTitle = arkPassive?.title,
+                arkGridDetail = details
             )
         }
     }
@@ -69,6 +77,7 @@ fun ArkGrid(
 fun ArkGridView(
     arkGrid: ArkGrid,
     arkTitle: String?,
+    arkGridDetail: List<ArkGridCoreAndGemsTooltips>,
     viewModel: ArkGridVM = viewModel()
 ) {
     val showDialog by viewModel.showDialog.collectAsState()
@@ -89,7 +98,8 @@ fun ArkGridView(
             .padding(8.dp)
     ) {
         Title(
-            title = "아크그리드"
+            title = "아크그리드",
+            onClick = {}
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -150,7 +160,7 @@ fun CoreSimple(
 ) {
     val coreNameColor = viewModel.getGradeBG(core.grade)
     val orderText = ArkGridCoreMaster.getCoreOrderText(arkTitle ?: "", core.name)
-    val isChaos = core.name.contains("혼돈")
+    val isOrder = core.name.contains("질서")
 
     Row(
         modifier = Modifier
@@ -164,16 +174,27 @@ fun CoreSimple(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
-            GlideImage(
+            Box(
                 modifier = Modifier
                     .size(28.dp)
+                    .background(
+                        brush = viewModel.getItemBG(core.grade),
+                        shape = RoundedCornerShape(6.dp)
+                    )
                     .clip(RoundedCornerShape(6.dp)),
-                model = core.icon,
-                contentDescription = "코어 이미지"
-            )
+                contentAlignment = Alignment.Center
+            ) {
+                GlideImage(
+                    modifier = Modifier.size(26.dp),
+                    model = core.icon,
+                    contentScale = ContentScale.Crop,
+                    contentDescription = "코어 이미지"
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
 
-            if (!isChaos && orderText.isNotEmpty()) {
+            // Only Order Cores (질서 코어) show the number TextChip. Chaos Cores (혼돈 코어) do NOT show any TextChip.
+            if (isOrder && orderText.isNotEmpty()) {
                 val darkerBG = coreNameColor.copy(
                     red = coreNameColor.red * 0.7f,
                     green = coreNameColor.green * 0.7f,
@@ -208,13 +229,8 @@ fun CoreSimple(
     }
 }
 
-data class CoreMilestone(
-    val point: String,
-    val description: String
-)
-
 @Composable
-@OptIn(ExperimentalGlideComposeApi::class)
+@OptIn(ExperimentalGlideComposeApi::class, ExperimentalLayoutApi::class)
 private fun ArkGridDetailDialog(
     slots: List<ArkGridSlot>,
     slot: ArkGridSlot,
@@ -223,7 +239,8 @@ private fun ArkGridDetailDialog(
     val totalWillPowerUsed = slots.sumOf { s -> s.gems?.size ?: 0 }
     val totalWillPowerMax = slots.size * 4
 
-    val (milestones, condition) = parseCoreMilestonesAndCondition(slot.tooltip)
+    val (milestones, condition) = viewModel.parseCoreMilestonesAndCondition(slot.tooltip)
+    val currentCorePoint = slot.point
 
     Dialog(
         onDismissRequest = { viewModel.onDismissRequest() }
@@ -262,13 +279,23 @@ private fun ArkGridDetailDialog(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlideImage(
+                Box(
                     modifier = Modifier
                         .size(36.dp)
+                        .background(
+                            brush = viewModel.getItemBG(slot.grade),
+                            shape = RoundedCornerShape(8.dp)
+                        )
                         .clip(RoundedCornerShape(8.dp)),
-                    model = slot.icon,
-                    contentDescription = "코어 아이콘"
-                )
+                    contentAlignment = Alignment.Center
+                ) {
+                    GlideImage(
+                        modifier = Modifier.size(34.dp),
+                        model = slot.icon,
+                        contentScale = ContentScale.Crop,
+                        contentDescription = "코어 아이콘"
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
@@ -293,19 +320,24 @@ private fun ArkGridDetailDialog(
             ) {
                 Column {
                     milestones.forEach { m ->
+                        val pointInt = m.point.replace("P", "").trim().toIntOrNull() ?: 0
+                        val isActivated = pointInt <= currentCorePoint
+                        val pointColor = if (isActivated) Color(0xFFFFD200) else Color.Gray
+                        val descColor = if (isActivated) Color.White else Color.Gray
+
                         Row(
                             modifier = Modifier.padding(vertical = 3.dp),
                             verticalAlignment = Alignment.Top
                         ) {
                             Text(
                                 text = m.point,
-                                style = titleBoldWhite12().copy(fontSize = 12.sp, color = Color(0xFFFFD200)),
+                                style = titleBoldWhite12().copy(fontSize = 12.sp, color = pointColor),
                                 modifier = Modifier.width(42.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = htmlStyledText(m.description),
-                                style = normalTextStyle(fontSize = 11.sp),
+                                style = normalTextStyle(fontSize = 11.sp, color = descColor),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -330,54 +362,103 @@ private fun ArkGridDetailDialog(
                     }
                 }
             }
-        }
-    }
-}
 
-private fun parseCoreMilestonesAndCondition(tooltipStr: String): Pair<List<CoreMilestone>, String> {
-    val milestones = mutableListOf<CoreMilestone>()
-    var condition = ""
-    try {
-        val json = com.google.gson.JsonParser.parseString(tooltipStr).asJsonObject
-        for (i in 0..15) {
-            val key = com.hongmyeoun.goldcalc.model.profile.Common.currentElementKey(i)
-            if (json.has(key)) {
-                val element = json.get(key)?.takeIf { it.isJsonObject }?.asJsonObject
-                val value = element?.get("value")
-                if (value != null && value.isJsonObject) {
-                    val sub = value.asJsonObject
-                    val t0 = sub.get("Element_000")?.asString ?: ""
-                    val t1 = sub.get("Element_001")?.asString ?: ""
-                    val cleanT0 = t0.replace(Regex("<.*?>"), "").trim()
+            // Equipped Gems section in 2 columns
+            if (!slot.gems.isNullOrEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "장착된 젬",
+                    style = titleBoldWhite12().copy(fontSize = 12.sp, color = Color(0xFFFFD200))
+                )
+                Spacer(modifier = Modifier.height(6.dp))
 
-                    if (cleanT0.contains("코어 옵션") && !cleanT0.contains("조건")) {
-                        val cleaned = t1.replace(Regex("(?i)<br\\s*/?>"), "\n")
-                        cleaned.split("\n").forEach { line ->
-                            val rawLine = line.trim()
-                            val match = Regex("(?i)\\[?(\\d+P)\\]?").find(rawLine)
-                            if (match != null) {
-                                val pt = match.groupValues[1]
-                                val matchRange = match.range
-                                var descWithHtml = rawLine.substring(matchRange.last + 1).trim()
-                                descWithHtml = descWithHtml.replace(Regex("(?i)^</?font[^>]*>"), "").trim()
-
-                                if (descWithHtml.isNotEmpty()) {
-                                    milestones.add(CoreMilestone(if (pt.endsWith("P")) pt else "${pt}P", descWithHtml))
+                FlowRow(
+                    maxItemsInEachRow = 2,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    slot.gems.forEach { gem ->
+                        val parsedGem = viewModel.parseGemDetailInfo(gem)
+                        Column(
+                            modifier = Modifier
+                                .width(135.dp)
+                                .padding(vertical = 4.dp)
+                                .background(LightGrayBG, RoundedCornerShape(8.dp))
+                                .padding(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .background(
+                                            brush = viewModel.getItemBG(parsedGem.grade),
+                                            shape = RoundedCornerShape(4.dp)
+                                        )
+                                        .clip(RoundedCornerShape(4.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    GlideImage(
+                                        modifier = Modifier.size(18.dp),
+                                        model = parsedGem.icon,
+                                        contentScale = ContentScale.Crop,
+                                        contentDescription = "젬 아이콘"
+                                    )
                                 }
-                            } else if (rawLine.isNotEmpty()) {
-                                if (milestones.isNotEmpty()) {
-                                    val last = milestones.last()
-                                    milestones[milestones.size - 1] = last.copy(description = "${last.description}\n$rawLine")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = parsedGem.name,
+                                    style = titleBoldWhite12().copy(fontSize = 11.sp, color = viewModel.getGradeBG(parsedGem.grade))
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = Color(0xFFFFD200), fontSize = 9.sp)) {
+                                        append("의지력 ${parsedGem.willPower}")
+                                    }
+                                    append("  ")
+                                    withStyle(SpanStyle(color = Color(0xFF99FF99), fontSize = 9.sp)) {
+                                        append(parsedGem.typeName)
+                                    }
+                                    append("  ")
+                                    withStyle(SpanStyle(color = Color.Gray, fontSize = 9.sp)) {
+                                        append("포인트 ${parsedGem.point}")
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            parsedGem.effects.forEach { eff ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 1.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = eff.name,
+                                        style = normalTextStyle(fontSize = 10.sp, color = Color.White)
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = eff.level,
+                                            style = titleBoldWhite12().copy(fontSize = 10.sp, color = Color(0xFFFFD200))
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = eff.value,
+                                            style = normalTextStyle(fontSize = 10.sp, color = Color(0xFF99FF99))
+                                        )
+                                    }
                                 }
                             }
                         }
-                    } else if (cleanT0.contains("조건")) {
-                        condition = t1
                     }
                 }
             }
         }
-    } catch (_: Exception) {
     }
-    return Pair(milestones.distinctBy { it.point + it.description }, condition)
 }
