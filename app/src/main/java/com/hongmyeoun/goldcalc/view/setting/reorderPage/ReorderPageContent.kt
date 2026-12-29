@@ -39,13 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.lostArkApi.CharacterResourceMapper
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.ui.theme.DarkModeGray
@@ -178,11 +179,12 @@ private fun CharacterListItem(
             modifier = Modifier.weight(1.5f),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlideImage(
+            AsyncImage(
                 modifier = Modifier.size(48.dp),
                 contentScale = ContentScale.Crop,
-                model = CharacterResourceMapper.getClassEmblem(character.className),
-                contentDescription = "직업 이미지"
+                model = CharacterResourceMapper.getCharacterEmblemURL(character.className),
+                colorFilter = ColorFilter.tint(Color.White),
+                contentDescription = "직업군"
             )
             Spacer(modifier = Modifier.width(8.dp))
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import coil3.compose.AsyncImage
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.common.ImageReturn
@@ -115,12 +116,10 @@ private fun Content(character: Character) {
                         .background(CharacterEmblemBG),
                     contentAlignment = Alignment.Center
                 ) {
-                    GlideImage(
-                        modifier = Modifier
-                            .size(35.dp)
-                            .padding(3.dp),
+                    AsyncImage(
+                        modifier = Modifier.size(35.dp).padding(3.dp),
                         contentScale = ContentScale.Crop,
-                        model = CharacterResourceMapper.getClassEmblem(character.className),
+                        model = CharacterResourceMapper.getCharacterEmblemURL(character.className),
                         contentDescription = "직업군"
                     )
                 }

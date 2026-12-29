@@ -11,22 +11,19 @@ class NetworkConfig {
         private const val ARMORIES_ENTER_POINT = "/armories/characters/{characterName}/"
         const val PROFILES = ARMORIES_ENTER_POINT + "profiles"
         const val EQUIPMENT = ARMORIES_ENTER_POINT + "equipment"
-        const val GEMS = ARMORIES_ENTER_POINT + "gems"
-        const val CARDS = ARMORIES_ENTER_POINT + "cards"
         const val COMBAT_SKILLS = ARMORIES_ENTER_POINT + "combat-skills"
         const val ENGRAVINGS = ARMORIES_ENTER_POINT + "engravings"
         const val ARK_PASSIVE = ARMORIES_ENTER_POINT + "arkpassive"
         const val ARK_GRID = ARMORIES_ENTER_POINT + "arkgrid"
 
         const val CHARACTER_THUMB = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/thumb/"
+        const val CHARACTER_EMBLEM = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/class/"
+        const val CHARCTER_IMAGE = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/information/class/"
 
         const val ITEM_LEVEL_ICON = "https://cdn-lostark.game.onstove.com/efui_iconatlas/tooltip/tooltip_0_12.png"
         const val COMBAT_POWER_ICON ="https://cdn-lostark.game.onstove.com/efui_iconatlas/tooltip/tooltip_0_11.png"
-        const val TRANSCENDENCE_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/ico_tooltip_transcendence.png"
 
         const val ARK_PASSIVE_ACTIVATION_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/ico_arkpassive.png"
-        const val ARK_PASSIVE_ACC = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_arkpassive2.png"
-        const val ARK_PASSIVE_EQUIP = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_arkpassive.png"
         const val API_HEADER = "Authorization"
 
         const val NO_HEAD_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_slot1.png"
@@ -51,6 +48,9 @@ class NetworkConfig {
 
 
         const val END_POINT_PNG = ".png"
+        const val END_POINT_SVG = ".svg"
+        const val CHARACTER_IMAGE_END_POINT_1 = "/class_character.webp"
+        const val CHARACTER_IMAGE_END_POINT_2 = "/@img_detail.png"
 
         const val NETWORK_ERROR = "네트워크 오류"
     }

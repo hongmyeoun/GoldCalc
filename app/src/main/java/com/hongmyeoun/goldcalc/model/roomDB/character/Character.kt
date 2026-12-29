@@ -28,11 +28,7 @@ data class Character(
     @ColumnInfo("townName") val townName: String = "",
     @ColumnInfo("characterImage") val characterImage: String? = null,
 
-    @ColumnInfo("avatarImage") var avatarImage: Boolean = true,
-
-    @ColumnInfo("arkPassiveEvolution") val evolutionLevel: Int = 0,
-    @ColumnInfo("arkPassiveEnlightenment") val enlightenmentLevel: Int = 0,
-    @ColumnInfo("arkPassiveLeap") val leapLevel: Int = 0,
+    @ColumnInfo("avatarImage") var avatarImage: Int = 0, // 0: 아바타, 1: 일러스트1, 2: 일러스트2
 
     @ColumnInfo("checkList") val checkList: CheckList = CheckList(),
     @ColumnInfo("raidPhaseInfo") val raidPhaseInfo: RaidPhaseInfo = RaidPhaseInfo(),

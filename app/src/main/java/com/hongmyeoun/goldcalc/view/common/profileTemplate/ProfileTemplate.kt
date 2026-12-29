@@ -1,6 +1,5 @@
 package com.hongmyeoun.goldcalc.view.common.profileTemplate
 
-import SearchProfile
 import androidx.compose.runtime.Composable
 import com.hongmyeoun.goldcalc.model.lostArkApi.SearchedCharacterDetail
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive

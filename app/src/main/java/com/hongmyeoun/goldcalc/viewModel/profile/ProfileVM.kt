@@ -58,10 +58,6 @@ class ProfileVM @Inject constructor(
                 townLevel = profile.townLevel,
                 townName = profile.townName,
                 characterImage = profile.characterImage,
-                evolutionLevel = arkPassive?.stats?.getOrNull(0)?.point ?: 0,
-                enlightenmentLevel = arkPassive?.stats?.getOrNull(1)?.point ?: 0,
-                leapLevel = arkPassive?.stats?.getOrNull(2)?.point ?: 0,
-                avatarImage = true
             )
             characterRepository.insertAll(character)
             _isSaved.value = true

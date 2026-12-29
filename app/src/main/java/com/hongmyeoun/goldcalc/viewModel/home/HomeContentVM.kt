@@ -143,16 +143,20 @@ class HomeContentVM @Inject constructor(
 
     fun onAvatarClick(character: Character?) {
         character?.let {
-            if (!character.characterImage.isNullOrEmpty()) {
-                viewModelScope.launch(Dispatchers.IO) {
-                    val newValue = !character.avatarImage
-                    val avatarImgUpdate = _character.value.copy(avatarImage = newValue)
-                    characterRepository.update(avatarImgUpdate)
+            viewModelScope.launch(Dispatchers.IO) {
+                val nextMode = if (!character.characterImage.isNullOrEmpty()) {
+                    // 아바타가 있으면 0 -> 1 -> 2 -> 0 순환
+                    (character.avatarImage + 1) % 3
+                } else {
+                    // 아바타가 없으면 1 <-> 2 순환
+                    if (character.avatarImage == 1) 2 else 1
                 }
+
+                val avatarImgUpdate = character.copy(avatarImage = nextMode)
+                characterRepository.update(avatarImgUpdate)
             }
         }
     }
-
     fun initTG(character: Character) {
         _totalGold.value = character.earnGold + character.plusGold.toInt() - character.minusGold.toInt()
         _sercaTG.value = character.raidPhaseInfo.sercaTotalGold

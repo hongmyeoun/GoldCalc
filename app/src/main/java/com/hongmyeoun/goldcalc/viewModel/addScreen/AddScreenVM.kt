@@ -104,7 +104,7 @@ class AddScreenVM @Inject constructor(
     private val _classDropdownExpanded = MutableStateFlow(false)
     val classDropdownExpanded: StateFlow<Boolean> = _classDropdownExpanded
 
-    val className = ClassName.ClassLists.CHARACTER_LIST
+    val className = ClassName.CHARACTER_LIST
 
     private val _classSelect = MutableStateFlow(className[0])
     val classSelect: StateFlow<String> = _classSelect
@@ -133,7 +133,7 @@ class AddScreenVM @Inject constructor(
                 itemLevel = _itemLevel.value.ifEmpty { AddCharacter.ZERO_LEVEL },
                 serverName = _serverSelect.value,
                 className = _classSelect.value,
-                avatarImage = false
+                avatarImage = 1
             )
             characterRepository.insertAll(newCharacter)
         }

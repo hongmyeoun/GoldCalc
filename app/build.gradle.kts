@@ -108,6 +108,11 @@ dependencies {
     // Glide
     implementation ("com.github.bumptech.glide:compose:1.0.0-beta01")
 
+    // Coil3
+    implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
+    implementation("io.coil-kt.coil3:coil-svg:3.0.4")
+
     // Navigation Bar Animation
     implementation ("com.canopas.compose-animated-navigationbar:bottombar:1.0.1")
 

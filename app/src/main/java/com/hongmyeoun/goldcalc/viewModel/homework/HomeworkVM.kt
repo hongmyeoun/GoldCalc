@@ -80,16 +80,20 @@ class HomeworkVM @Inject constructor(
 
     fun onAvatarClick(character: Character?) {
         character?.let {
-            if (!character.characterImage.isNullOrEmpty()) {
-                viewModelScope.launch(Dispatchers.IO) {
-                    val newValue = !character.avatarImage
-                    val avatarImgUpdate = _character.value!!.copy(avatarImage = newValue)
-                    characterRepository.update(avatarImgUpdate)
+            viewModelScope.launch(Dispatchers.IO) {
+                val nextMode = if (!character.characterImage.isNullOrEmpty()) {
+                    // 아바타가 있으면 0 -> 1 -> 2 -> 0 순환
+                    (character.avatarImage + 1) % 3
+                } else {
+                    // 아바타가 없으면 1 <-> 2 순환
+                    if (character.avatarImage == 1) 2 else 1
                 }
+
+                val avatarImgUpdate = character.copy(avatarImage = nextMode)
+                characterRepository.update(avatarImgUpdate)
             }
         }
     }
-
 
     fun plusGoldValue(newValue: String) {
         plusGold = newValue.filter { it.isDigit() }
@@ -143,9 +147,6 @@ class HomeworkVM @Inject constructor(
                 townLevel = characterDetail.townLevel,
                 townName = characterDetail.townName,
                 characterImage = characterDetail.characterImage,
-                evolutionLevel = arkPassive.stats?.getOrNull(0)?.point ?: 0,
-                enlightenmentLevel = arkPassive.stats?.getOrNull(1)?.point ?: 0,
-                leapLevel = arkPassive.stats?.getOrNull(2)?.point ?: 0
             )
             characterRepository.update(newDetail)
         }

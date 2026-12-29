@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -28,9 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
@@ -51,7 +52,11 @@ fun HomeworkProfile(
 ) {
     var isBlinking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val characterImgText = if (it.avatarImage) Homework.AVATAR else Homework.DEFAULT_IMAGE
+    val characterImgText = when (it.avatarImage) {
+        0 -> Homework.AVATAR          // 예: "아바타 이미지"
+        1 -> Homework.DEFAULT_IMAGE   // 예: "기본 이미지 1"
+        else -> "기본 이미지 2"        // Homework 상수에 추가 권장
+    }
 
     Box(
         modifier = Modifier
@@ -88,27 +93,33 @@ fun HomeworkProfile(
         )
     }
 }
-
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun CharImage(
     modifier: Modifier,
     character: Character
 ) {
-    if (character.avatarImage) {
-        GlideImage(
-            modifier = modifier,
-            model = character.characterImage,
-            contentDescription = "캐릭터 이미지"
-        )
+    val effectiveMode = if (character.avatarImage == 0 && character.characterImage.isNullOrEmpty()) {
+        1
     } else {
-        GlideImage(
-            modifier = modifier,
-            contentScale = ContentScale.FillHeight,
-            model = CharacterResourceMapper.getClassDefaultImg(character.className),
-            contentDescription = "캐릭터 이미지"
-        )
+        character.avatarImage
     }
+
+    val imageModel = when (effectiveMode) {
+        0 -> character.characterImage
+        1 -> CharacterResourceMapper.getCharacterIllust1URL(character.className)
+        else -> CharacterResourceMapper.getCharacterIllust2URL(character.className)
+    }
+
+    val transform = CharacterResourceMapper.getIllustTransform(character.className, effectiveMode)
+
+    GlideImage(
+        modifier = modifier
+            .offset(x = transform.offsetX.dp, y = transform.offsetY.dp)
+            .scale(transform.scale),
+        model = imageModel,
+        contentDescription = "캐릭터 이미지"
+    )
 }
 
 @Composable
@@ -136,7 +147,6 @@ private fun DefaultsProfiles(
         Spacer(modifier = Modifier.height(12.dp))
 
         Extra(character = character)
-        ArkPassive(character = character)
         Levels(character = character)
     }
 }

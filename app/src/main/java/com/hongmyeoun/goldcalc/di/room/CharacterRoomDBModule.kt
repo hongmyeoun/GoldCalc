@@ -72,6 +72,64 @@ object CharacterRoomDBModule {
         }
     }
 
+    private val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // 1. 새로운 스키마에 맞춘 임시 테이블 생성 (아크 패시브 3개 컬럼 제외)
+            db.execSQL(
+                """
+                CREATE TABLE Character_new (
+                    name TEXT PRIMARY KEY NOT NULL,
+                    itemLevel TEXT NOT NULL,
+                    combatPower TEXT NOT NULL,
+                    className TEXT NOT NULL,
+                    serverName TEXT NOT NULL,
+                    weeklyGold INTEGER NOT NULL,
+                    plusGold TEXT NOT NULL,
+                    minusGold TEXT NOT NULL,
+                    goldCheck INTEGER NOT NULL,
+                    earnGold INTEGER NOT NULL,
+                    guildName TEXT,
+                    title TEXT,
+                    characterLevel INTEGER NOT NULL,
+                    expeditionLevel INTEGER NOT NULL,
+                    pvpGradeName TEXT NOT NULL,
+                    townLevel INTEGER,
+                    townName TEXT NOT NULL,
+                    characterImage TEXT,
+                    avatarImage INTEGER NOT NULL DEFAULT 0,
+                    checkList TEXT NOT NULL,
+                    raidPhaseInfo TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+
+            // 2. 기존 데이터 복사 (기존 avatarImage: 1(true) -> 0(아바타), 0(false) -> 1(일러스트1)로 변환)
+            db.execSQL(
+                """
+                INSERT INTO Character_new (
+                    name, itemLevel, combatPower, className, serverName,
+                    weeklyGold, plusGold, minusGold, goldCheck, earnGold,
+                    guildName, title, characterLevel, expeditionLevel, pvpGradeName,
+                    townLevel, townName, characterImage, avatarImage, checkList, raidPhaseInfo
+                )
+                SELECT 
+                    name, itemLevel, combatPower, className, serverName,
+                    weeklyGold, plusGold, minusGold, goldCheck, earnGold,
+                    guildName, title, characterLevel, expeditionLevel, pvpGradeName,
+                    townLevel, townName, characterImage,
+                    CASE WHEN avatarImage = 1 THEN 0 ELSE 1 END,
+                    checkList, raidPhaseInfo
+                FROM character
+                """.trimIndent()
+            )
+
+            // 3. 기존 테이블 삭제 후 새 테이블 이름 변경
+            db.execSQL("DROP TABLE character")
+            db.execSQL("ALTER TABLE Character_new RENAME TO character")
+        }
+    }
+
+
     @Provides
     @Singleton // synchronized와 유사효과
     fun provideCharacterDB(@ApplicationContext appContext: Context): CharacterDB {
@@ -80,7 +138,7 @@ object CharacterRoomDBModule {
             klass = CharacterDB::class.java,
             name = "character.db"
         )
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
 

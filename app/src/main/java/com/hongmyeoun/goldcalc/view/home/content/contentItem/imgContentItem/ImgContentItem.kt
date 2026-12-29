@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -97,27 +100,43 @@ private fun ImgContentTop(
         }
     }
 }
-
 @Composable
 @OptIn(ExperimentalGlideComposeApi::class)
 private fun CharacterImg(character: Character) {
+    val effectiveMode = if (character.avatarImage == 0 && character.characterImage.isNullOrEmpty()) {
+        1
+    } else {
+        character.avatarImage
+    }
+
     Box {
-        if (character.avatarImage) {
+        if (effectiveMode == 0) {
             GlideImage(
                 model = character.characterImage,
                 contentScale = ContentScale.FillWidth,
                 contentDescription = "캐릭터 이미지"
             )
         } else {
+            val illustUrl = if (effectiveMode == 1) {
+                CharacterResourceMapper.getCharacterIllust1URL(character.className)
+            } else {
+                CharacterResourceMapper.getCharacterIllust2URL(character.className)
+            }
+            val transform = CharacterResourceMapper.getIllustTransform(character.className, effectiveMode)
+
             Box(
                 modifier = Modifier
                     .background(
                         color = LightGrayBG.copy(alpha = 0.5f),
                         shape = RoundedCornerShape(8.dp)
                     )
+                    .clip(RoundedCornerShape(8.dp)) // 액자 밖으로 넘치는 부분 자동 잘라내기
             ) {
                 GlideImage(
-                    model = CharacterResourceMapper.getClassDefaultImg(character.className),
+                    modifier = Modifier
+                        .offset(x = transform.offsetX.dp, y = transform.offsetY.dp)
+                        .scale(transform.scale),
+                    model = illustUrl,
                     contentScale = ContentScale.Inside,
                     contentDescription = "캐릭터 이미지"
                 )
