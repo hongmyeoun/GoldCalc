@@ -2,13 +2,11 @@ package com.hongmyeoun.goldcalc.viewModel.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hongmyeoun.goldcalc.model.constants.TooltipStrings
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGrid
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGridDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassive
-import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassiveNode
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharEngravings
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharEquipment
@@ -18,34 +16,56 @@ import com.hongmyeoun.goldcalc.model.profile.Common
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGrid
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridCoreAndGemsTooltips
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
-import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveNode
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravings
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.model.profile.skills.Skills
-import com.hongmyeoun.goldcalc.model.profile.card.Cards
-import com.hongmyeoun.goldcalc.model.profile.card.CardEffects
+import com.hongmyeoun.goldcalc.model.roomDB.character.Character
+import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class ProfileVM : ViewModel() {
+@HiltViewModel
+class ProfileVM @Inject constructor(
+    private val characterRepository: CharacterRepository
+) : ViewModel() {
     private val _isSaved = MutableStateFlow(false)
     val isSaved: StateFlow<Boolean> = _isSaved
 
-    fun onSavedClick(
-        profile: SearchedCharacterDetail,
-        arkPassive: ArkPassive
-    ) {
-        _isSaved.value = true
-    }
-
     fun isSavedName(charName: String) {
-        _isSaved.value = false
+        viewModelScope.launch(Dispatchers.IO) {
+            val savedNames = characterRepository.getNames()
+            _isSaved.value = charName in savedNames
+        }
     }
 
     fun saveCharDetailToLocal(profile: SearchedCharacterDetail, arkPassive: ArkPassive?) {
-        _isSaved.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val character = Character(
+                name = profile.characterName,
+                itemLevel = profile.itemAvgLevel,
+                combatPower = profile.combatPower,
+                className = profile.characterClassName,
+                serverName = profile.serverName,
+                guildName = profile.guildName,
+                title = profile.title,
+                characterLevel = profile.characterLevel,
+                expeditionLevel = profile.expeditionLevel,
+                townLevel = profile.townLevel,
+                townName = profile.townName,
+                characterImage = profile.characterImage,
+                evolutionLevel = arkPassive?.stats?.getOrNull(0)?.point ?: 0,
+                enlightenmentLevel = arkPassive?.stats?.getOrNull(1)?.point ?: 0,
+                leapLevel = arkPassive?.stats?.getOrNull(2)?.point ?: 0,
+                avatarImage = true
+            )
+            characterRepository.insertAll(character)
+            _isSaved.value = true
+        }
     }
 
     // API로 받아올 캐릭터 형식
@@ -61,20 +81,11 @@ class ProfileVM : ViewModel() {
     private val _gems = MutableStateFlow<List<Gem>?>(null)
     val gems: StateFlow<List<Gem>?> = _gems
 
-    private val _cards = MutableStateFlow<List<Cards>?>(null)
-    val cards: StateFlow<List<Cards>?> = _cards
-
-    private val _cardsEffects = MutableStateFlow<List<CardEffects>?>(null)
-    val cardsEffects: StateFlow<List<CardEffects>?> = _cardsEffects
-
     private val _skills = MutableStateFlow<List<Skills>?>(null)
     val skills: StateFlow<List<Skills>?> = _skills
 
     private val _arkPassive = MutableStateFlow<ArkPassive?>(null)
     val arkPassive: StateFlow<ArkPassive?> = _arkPassive
-
-    private val _arkPassiveNode = MutableStateFlow<List<ArkPassiveNode>?>(null)
-    val arkPassiveNode: StateFlow<List<ArkPassiveNode>?> = _arkPassiveNode
 
     private val _arkGrid = MutableStateFlow<ArkGrid?>(null)
     val arkGrid: StateFlow<ArkGrid?> = _arkGrid
@@ -91,10 +102,7 @@ class ProfileVM : ViewModel() {
             val skillsResult = getCharSkill(charName)
             _skills.value = skillsResult
             _gems.value = deriveGemsFromSkills(skillsResult)
-            _cards.value = null
-            _cardsEffects.value = null
             _arkPassive.value = getCharArkPassive(charName)
-            _arkPassiveNode.value = getCharArkPassiveNode(charName)
             _arkGrid.value = getCharArkGrid(charName)
             _arkGridDetail.value = getCharArkGridDetail(charName)
         }
@@ -171,6 +179,7 @@ class ProfileVM : ViewModel() {
                                         !line.contains("필요 의지력") &&
                                         !line.contains("의지력 효율") &&
                                         !line.contains("포인트") &&
+                                        !line.contains("지원 형태") &&
                                         !line.contains("지원 효과") &&
                                         !line.contains("분해불가") &&
                                         !line.contains("거래 불가") &&
