@@ -39,21 +39,15 @@ import com.hongmyeoun.goldcalc.model.constants.viewConst.Homework
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
-import com.hongmyeoun.goldcalc.viewModel.homework.CommandBossVM
-import com.hongmyeoun.goldcalc.viewModel.homework.EpicRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.EventRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.HomeworkVM
-import com.hongmyeoun.goldcalc.viewModel.homework.KazerothRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.ShadowRaidVM
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun Summary(
     viewModel: HomeworkVM,
-    cbVM: CommandBossVM,
     adVM: AbyssDungeonVM,
-    kzVM: KazerothRaidVM,
-    epVM: EpicRaidVM,
     sdVM: ShadowRaidVM,
     eventVM: EventRaidVM,
     navController: NavHostController
@@ -83,21 +77,8 @@ fun Summary(
                     .wrapContentHeight()
                     .verticalScroll(rememberScrollState())
             ) {
-
-                if (cbVM.valtanCheck || cbVM.biaCheck || cbVM.koukuCheck || cbVM.abreCheck || cbVM.illiCheck || cbVM.kamenCheck) {
-                    Script(cbVM)
-                }
-
-                if (adVM.kayangelCheck || adVM.ivoryCheck || adVM.cathedralCheck) {
+                if (adVM.cathedralCheck) {
                     Script(adVM)
-                }
-
-                if (kzVM.echiCheck || kzVM.egirCheck || kzVM.abrelCheck || kzVM.mordumCheck || kzVM.armocheCheck || kzVM.kazerothCheck) {
-                    Script(kzVM)
-                }
-
-                if (epVM.beheCheck) {
-                    Script(epVM)
                 }
 
                 if (sdVM.sercaCheck || sdVM.belgardinCheck) {
@@ -119,124 +100,11 @@ fun Summary(
                         navController = navController,
                         onDoneClicked = {
                             viewModel.close()
-                            viewModel.onDoneClick(cbVM, adVM, kzVM, epVM, sdVM ,eventVM)
+                            viewModel.onDoneClick(adVM, sdVM ,eventVM)
                         }
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Script(cbVM: CommandBossVM) {
-    Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
-    ) {
-        RaidTitle(title = Raid.Name.COMMAND_RAID, totalGold = cbVM.totalGold)
-        Divider()
-
-        Row(
-            modifier = Modifier.padding(if (cbVM.valtanCheck || cbVM.biaCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = cbVM.valtanCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.VALTAN,
-                phaseInfo = {
-                    Text(
-                        text = "${Homework.PHASE_ONE} ${cbVM.valtan.onePhase.level} : ${cbVM.valtan.onePhase.totalGold.formatWithCommas()} G", color = Color.White
-                    )
-                    Text(text = "${Homework.PHASE_TWO} ${cbVM.valtan.twoPhase.level} : ${cbVM.valtan.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-            PhaseInfo(
-                isCheck = cbVM.biaCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.BIACKISS,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${cbVM.valtan.onePhase.level} : ${cbVM.valtan.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${cbVM.valtan.twoPhase.level} : ${cbVM.valtan.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-        }
-
-        Row(
-            modifier = Modifier.padding(if (cbVM.koukuCheck || cbVM.abreCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = cbVM.koukuCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.KOUKU_SATON,
-                phaseInfo = {
-                    Text(
-                        text = "${Homework.PHASE_ONE} ${cbVM.koukuSaton.onePhase.level} : ${cbVM.koukuSaton.onePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_TWO} ${cbVM.koukuSaton.twoPhase.level} : ${cbVM.koukuSaton.twoPhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_THREE} ${cbVM.koukuSaton.threePhase.level} : ${cbVM.koukuSaton.threePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                }
-            )
-            PhaseInfo(
-                isCheck = cbVM.abreCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.ABRELSHUD,
-                phaseInfo = {
-                    Text(
-                        text = "${Homework.PHASE_ONE} ${cbVM.abrelshud.onePhase.level} : ${cbVM.abrelshud.onePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_TWO} ${cbVM.abrelshud.twoPhase.level} : ${cbVM.abrelshud.twoPhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_THREE} ${cbVM.abrelshud.threePhase.level} : ${cbVM.abrelshud.threePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_FOUR} ${cbVM.abrelshud.fourPhase.level} : ${cbVM.abrelshud.fourPhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                }
-            )
-        }
-
-        Row(
-            modifier = Modifier.padding(if (cbVM.illiCheck || cbVM.kamenCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = cbVM.illiCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.ILLIAKAN,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${cbVM.illiakan.onePhase.level} : ${cbVM.illiakan.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${cbVM.illiakan.twoPhase.level} : ${cbVM.illiakan.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(
-                        text = "${Homework.PHASE_THREE} ${cbVM.illiakan.threePhase.level} : ${cbVM.illiakan.threePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                }
-            )
-            PhaseInfo(
-                isCheck = cbVM.kamenCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.KAMEN,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${cbVM.kamen.onePhase.level} : ${cbVM.kamen.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${cbVM.kamen.twoPhase.level} : ${cbVM.kamen.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_THREE} ${cbVM.kamen.threePhase.level} : ${cbVM.kamen.threePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_FOUR} ${cbVM.kamen.fourPhase.level} : ${cbVM.kamen.fourPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
         }
     }
 }
@@ -252,40 +120,8 @@ private fun Script(adVM: AbyssDungeonVM) {
         Divider()
 
         Row(
-            modifier = Modifier.padding(if (adVM.kayangelCheck || adVM.ivoryCheck || adVM.cathedralCheck) 16.dp else 0.dp)
+            modifier = Modifier.padding(if (adVM.cathedralCheck) 16.dp else 0.dp)
         ) {
-            PhaseInfo(
-                isCheck = adVM.kayangelCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.KAYANGEL,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${adVM.kayangel.onePhase.level} : ${adVM.kayangel.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${adVM.kayangel.twoPhase.level} : ${adVM.kayangel.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(
-                        text = "${Homework.PHASE_THREE} ${adVM.kayangel.threePhase.level} : ${adVM.kayangel.threePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                }
-            )
-            PhaseInfo(
-                isCheck = adVM.ivoryCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.IVORY_TOWER_LONG,
-                phaseInfo = {
-                    Text(
-                        text = "${Homework.PHASE_ONE} ${adVM.ivoryTower.onePhase.level} : ${adVM.ivoryTower.onePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_TWO} ${adVM.ivoryTower.twoPhase.level} : ${adVM.ivoryTower.twoPhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${Homework.PHASE_THREE} ${adVM.ivoryTower.threePhase.level} : ${adVM.ivoryTower.threePhase.totalGold.formatWithCommas()} G",
-                        color = Color.White
-                    )
-                }
-            )
             PhaseInfo(
                 isCheck = adVM.cathedralCheck,
                 modifier = Modifier.weight(1f),
@@ -305,118 +141,6 @@ private fun Script(adVM: AbyssDungeonVM) {
         }
     }
 }
-
-@Composable
-private fun Script(kzVM: KazerothRaidVM) {
-    Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
-    ) {
-        RaidTitle(title = Raid.Name.KAZEROTH_RAID, totalGold = kzVM.totalGold)
-        Divider()
-
-        Row(
-            modifier = Modifier.padding(if (kzVM.echiCheck || kzVM.egirCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = kzVM.echiCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.ECHIDNA,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${kzVM.echidna.onePhase.level} : ${kzVM.echidna.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.echidna.twoPhase.level} : ${kzVM.echidna.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-
-            PhaseInfo(
-                isCheck = kzVM.egirCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.EGIR,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${kzVM.egir.onePhase.level} : ${kzVM.egir.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.egir.twoPhase.level} : ${kzVM.egir.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-        }
-
-        Row(
-            modifier = Modifier.padding(if (kzVM.abrelCheck || kzVM.mordumCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = kzVM.abrelCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.ABRELSHUD_2,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${kzVM.abrelshud2.onePhase.level} : ${kzVM.abrelshud2.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.abrelshud2.twoPhase.level} : ${kzVM.abrelshud2.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-
-            PhaseInfo(
-                isCheck = kzVM.mordumCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.MORDUM,
-                phaseInfo =  {
-                    Text(text = "${Homework.PHASE_ONE} ${kzVM.mordum.onePhase.level} : ${kzVM.mordum.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.mordum.twoPhase.level} : ${kzVM.mordum.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.mordum.threePhase.level} : ${kzVM.mordum.threePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-        }
-
-        Row(
-            modifier = Modifier.padding(if (kzVM.armocheCheck || kzVM.kazerothCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = kzVM.armocheCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.ARMOCHE,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${kzVM.armoche.onePhase.level} : ${kzVM.armoche.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.armoche.twoPhase.level} : ${kzVM.armoche.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-
-            PhaseInfo(
-                isCheck = kzVM.kazerothCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.KAZEROTH_END,
-                phaseInfo =  {
-                    Text(text = "${Homework.PHASE_ONE} ${kzVM.kazeroth.onePhase.level} : ${kzVM.kazeroth.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${kzVM.kazeroth.twoPhase.level} : ${kzVM.kazeroth.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun Script(epVM: EpicRaidVM) {
-    Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
-    ) {
-        RaidTitle(title = Raid.Name.EPIC_RAID, totalGold = epVM.totalGold)
-        Divider()
-
-        Row(
-            modifier = Modifier.padding(if (epVM.beheCheck) 16.dp else 0.dp)
-        ) {
-            PhaseInfo(
-                isCheck = epVM.beheCheck,
-                modifier = Modifier.weight(1f),
-                raidName = Raid.Name.BEHEMOTH,
-                phaseInfo = {
-                    Text(text = "${Homework.PHASE_ONE} ${epVM.behemoth.onePhase.level} : ${epVM.behemoth.onePhase.totalGold.formatWithCommas()} G", color = Color.White)
-                    Text(text = "${Homework.PHASE_TWO} ${epVM.behemoth.twoPhase.level} : ${epVM.behemoth.twoPhase.totalGold.formatWithCommas()} G", color = Color.White)
-                }
-            )
-        }
-    }
-}
-
 @Composable
 private fun Script(sdVM: ShadowRaidVM) {
     Column(

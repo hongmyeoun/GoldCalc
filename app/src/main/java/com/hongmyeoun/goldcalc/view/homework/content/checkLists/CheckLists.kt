@@ -9,26 +9,17 @@ import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.constants.Labels
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.TitleCard
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.raidContents.AbyssDungeon
-import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.raidContents.Command
-import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.raidContents.Epic
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.raidContents.Event
-import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.raidContents.Kazeroth
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.raidContents.Shadow
 import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
-import com.hongmyeoun.goldcalc.viewModel.homework.CommandBossVM
-import com.hongmyeoun.goldcalc.viewModel.homework.EpicRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.EventRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.HomeworkVM
-import com.hongmyeoun.goldcalc.viewModel.homework.KazerothRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.ShadowRaidVM
 
 @Composable
 fun CheckLists(
     viewModel: HomeworkVM,
-    cbVM: CommandBossVM,
     adVM: AbyssDungeonVM,
-    kzVM: KazerothRaidVM,
-    epVM: EpicRaidVM,
     sdVM: ShadowRaidVM,
     eventVM: EventRaidVM
 ) {
@@ -43,10 +34,10 @@ fun CheckLists(
             when (selectedTab) {
                 0 -> {
                     TitleCard(
-                        raidImg = R.drawable.command_icon,
-                        totalGold = cbVM.totalGold
+                        raidImg = R.drawable.shadow_icon,
+                        totalGold = sdVM.totalGold,
                     ) {
-                        Command(viewModel = cbVM)
+                        Shadow(viewModel = sdVM)
                     }
                 }
 
@@ -61,43 +52,16 @@ fun CheckLists(
 
                 2 -> {
                     TitleCard(
-                        raidImg = R.drawable.kazeroth_icon,
-                        totalGold = kzVM.totalGold
-                    ) {
-                        Kazeroth(viewModel = kzVM)
-                    }
-                }
-
-                3 -> {
-                    TitleCard(
-                        raidImg = R.drawable.epic_icon,
-                        totalGold = epVM.totalGold
-                    ) {
-                        Epic(viewModel = epVM)
-                    }
-                }
-
-                4 -> {
-                    TitleCard(
-                        raidImg = R.drawable.shadow_icon,
-                        totalGold = sdVM.totalGold,
-                    ) {
-                        Shadow(viewModel = sdVM)
-                    }
-                }
-
-                5 -> {
-                    TitleCard(
                         totalGold = eventVM.totalGold
                     ) {
                         Event(viewModel = eventVM)
                     }
                 }
 
-                6 -> {
+                3 -> {
                     ETCGold(
                         viewModel = viewModel,
-                        onDone = { viewModel.updateTotalGold(cbVM.totalGold, adVM.totalGold, kzVM.totalGold, epVM.totalGold, sdVM.totalGold, eventVM.totalGold) },
+                        onDone = { viewModel.updateTotalGold(adVM.totalGold, sdVM.totalGold, eventVM.totalGold) },
                     )
                 }
             }
