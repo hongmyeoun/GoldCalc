@@ -33,7 +33,6 @@ import com.hongmyeoun.goldcalc.view.common.LoadingScreen
 import com.hongmyeoun.goldcalc.view.common.profileTemplate.ProfileTemplate
 import com.hongmyeoun.goldcalc.view.profile.content.arkPassive.ArkPassiveNode
 import com.hongmyeoun.goldcalc.view.profile.content.arkgrid.ArkGrid
-import com.hongmyeoun.goldcalc.view.profile.content.card.Card
 import com.hongmyeoun.goldcalc.view.profile.content.engraving.Engraving
 import com.hongmyeoun.goldcalc.view.profile.content.equipments.Equipments
 import com.hongmyeoun.goldcalc.view.profile.content.gem.Gem
@@ -132,7 +131,6 @@ fun ProfileDetails(
             viewModel = viewModel
         )
         Gem(viewModel = viewModel)
-        Card(viewModel = viewModel)
         Skill(
             viewModel = viewModel,
             profile = profile
