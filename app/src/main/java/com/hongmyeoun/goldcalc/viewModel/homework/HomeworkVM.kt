@@ -48,6 +48,9 @@ class HomeworkVM @Inject constructor(
     var plusGold by mutableStateOf("0")
     var minusGold by mutableStateOf("0")
 
+    var afterTradeableGold by mutableStateOf(0)
+    var afterBoundGold by mutableStateOf(0)
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
@@ -118,6 +121,17 @@ class HomeworkVM @Inject constructor(
 
     fun updateTotalGold(ad: Int, sd: Int, ev: Int) {
         calcTotalGold(ad, sd, ev)
+    }
+
+    fun updateTotalGold(
+        adTradeable: Int, adBound: Int,
+        sdTradeable: Int, sdBound: Int,
+        evTradeable: Int, evBound: Int
+    ) {
+        calcETCGold()
+        afterTradeableGold = adTradeable + sdTradeable + evTradeable + etcGold
+        afterBoundGold = adBound + sdBound + evBound
+        totalGold = afterTradeableGold + afterBoundGold
     }
 
     var expanded by mutableStateOf(false)
@@ -198,14 +212,17 @@ class HomeworkVM @Inject constructor(
                                 difficulty = abyssDungeon.cathedral.onePhase.level,
                                 isClear =  if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.onePhase.clearCheck else false,
                                 mCheck = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.onePhase.seeMoreCheck else false,
+                                isBoundSeeMore = abyssDungeon.cathedral.onePhase.isBoundSeeMore
                             ),
                             originalCheckList.abyssDungeon[0].phases[1].copy( // 2페
                                 difficulty = abyssDungeon.cathedral.twoPhase.level,
                                 isClear =  if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.twoPhase.clearCheck else false,
                                 mCheck = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.twoPhase.seeMoreCheck else false,
+                                isBoundSeeMore = abyssDungeon.cathedral.twoPhase.isBoundSeeMore
                             ),
                         ),
-                        isCheck = abyssDungeon.cathedralCheck
+                        isCheck = abyssDungeon.cathedralCheck,
+                        isCompanionMode = abyssDungeon.cathedral.isCompanionMode
                     ),
                 ),
                 shadow = listOf(
@@ -215,16 +232,19 @@ class HomeworkVM @Inject constructor(
                                 // 1페
                                 difficulty = shadowRaid.serca.onePhase.level,
                                 isClear = if (shadowRaid.sercaCheck) shadowRaid.serca.onePhase.clearCheck else false,
-                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.serca.onePhase.seeMoreCheck else false
+                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.serca.onePhase.seeMoreCheck else false,
+                                isBoundSeeMore = shadowRaid.serca.onePhase.isBoundSeeMore
                             ),
                             originalCheckList.shadow[0].phases[1].copy(
                                 // 2페
                                 difficulty = shadowRaid.serca.twoPhase.level,
                                 isClear = if (shadowRaid.sercaCheck) shadowRaid.serca.twoPhase.clearCheck else false,
-                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.serca.twoPhase.seeMoreCheck else false
+                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.serca.twoPhase.seeMoreCheck else false,
+                                isBoundSeeMore = shadowRaid.serca.twoPhase.isBoundSeeMore
                             )
                         ),
-                        isCheck = shadowRaid.sercaCheck
+                        isCheck = shadowRaid.sercaCheck,
+                        isCompanionMode = shadowRaid.serca.isCompanionMode
                     ),
                     originalCheckList.shadow[1].copy( // 벨가르딘
                         phases = listOf(
@@ -232,16 +252,19 @@ class HomeworkVM @Inject constructor(
                                 // 1페
                                 difficulty = shadowRaid.belgardin.onePhase.level,
                                 isClear = if (shadowRaid.sercaCheck) shadowRaid.belgardin.onePhase.clearCheck else false,
-                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.belgardin.onePhase.seeMoreCheck else false
+                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.belgardin.onePhase.seeMoreCheck else false,
+                                isBoundSeeMore = shadowRaid.belgardin.onePhase.isBoundSeeMore
                             ),
                             originalCheckList.shadow[0].phases[1].copy(
                                 // 2페
                                 difficulty = shadowRaid.belgardin.twoPhase.level,
                                 isClear = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.twoPhase.clearCheck else false,
-                                mCheck = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.twoPhase.seeMoreCheck else false
+                                mCheck = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.twoPhase.seeMoreCheck else false,
+                                isBoundSeeMore = shadowRaid.belgardin.twoPhase.isBoundSeeMore
                             )
                         ),
-                        isCheck = shadowRaid.belgardinCheck
+                        isCheck = shadowRaid.belgardinCheck,
+                        isCompanionMode = shadowRaid.belgardin.isCompanionMode
                     )
                 ),
                 event = listOf(
@@ -252,9 +275,11 @@ class HomeworkVM @Inject constructor(
                                 difficulty = eventRaid.event.onePhase.level,
                                 isClear = if (eventRaid.eventCheck) eventRaid.event.onePhase.clearCheck else false,
                                 mCheck = if (eventRaid.eventCheck) eventRaid.event.onePhase.seeMoreCheck else false,
+                                isBoundSeeMore = eventRaid.event.onePhase.isBoundSeeMore
                             )
                         ),
-                        isCheck = eventRaid.eventCheck
+                        isCheck = eventRaid.eventCheck,
+                        isCompanionMode = eventRaid.event.isCompanionMode
                     )
                 )
             )
@@ -270,16 +295,25 @@ class HomeworkVM @Inject constructor(
                 sercaTotalGold = if (!shadowRaid.sercaCheck) 0 else originalRaidInfo.sercaTotalGold,
             )
 
-            var updateEarnGold = original.earnGold
-            updatedRaidInfo?.let {
-                updateEarnGold = updatedRaidInfo.eventTotalGold + updatedRaidInfo.cathedralTotalGold + updatedRaidInfo.belgardinTotalGold + updatedRaidInfo.sercaTotalGold
-            }
+            val cathedralT = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.tradeableGold else 0
+            val cathedralB = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.boundGold else 0
+            val sercaT = if (shadowRaid.sercaCheck) shadowRaid.serca.tradeableGold else 0
+            val sercaB = if (shadowRaid.sercaCheck) shadowRaid.serca.boundGold else 0
+            val belgardinT = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.tradeableGold else 0
+            val belgardinB = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.boundGold else 0
+            val eventT = if (eventRaid.eventCheck) eventRaid.event.tradeableGold else 0
+            val eventB = if (eventRaid.eventCheck) eventRaid.event.boundGold else 0
+
+            calcETCGold()
+            val tradeableEarned = cathedralT + sercaT + belgardinT + eventT + etcGold
+            val boundEarned = cathedralB + sercaB + belgardinB + eventB
 
             original.copy(
                 weeklyGold = totalGold,
                 plusGold = plusGold.ifEmpty { "0" },
                 minusGold = minusGold.ifEmpty { "0" },
-                earnGold = updateEarnGold,
+                earnGold = tradeableEarned,
+                boundEarnGold = boundEarned,
                 checkList = updatedCheckList?: original.checkList,
                 raidPhaseInfo = updatedRaidInfo?: original.raidPhaseInfo
             )
