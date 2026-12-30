@@ -13,10 +13,14 @@ class EventRaidVM(val character: Character?): ViewModel() {
     val event = eventModel.event
 
     var totalGold by mutableStateOf(0)
+    var tradeableGold by mutableStateOf(0)
+    var boundGold by mutableStateOf(0)
 
     fun sumGold() {
         event.totalGold()
         totalGold = event.totalGold
+        tradeableGold = event.tradeableGold
+        boundGold = event.boundGold
     }
 
     init {

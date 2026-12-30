@@ -14,10 +14,12 @@ data class Character(
     @ColumnInfo("className") val className: String = "",
     @ColumnInfo("serverName") val serverName: String = "",
     @ColumnInfo("weeklyGold") val weeklyGold: Int = 0,
+    @ColumnInfo("boundWeeklyGold") val boundWeeklyGold: Int = 0,
     @ColumnInfo("plusGold") val plusGold: String = "0",
     @ColumnInfo("minusGold") val minusGold: String = "0",
     @ColumnInfo("goldCheck") val goldCheck: Boolean = false,
     @ColumnInfo("earnGold") val earnGold: Int = 0,
+    @ColumnInfo("boundEarnGold") val boundEarnGold: Int = 0,
 
     @ColumnInfo("guildName") val guildName: String? = null,
     @ColumnInfo("title") val title: String? = null,
@@ -80,10 +82,12 @@ data class RaidList(
         Phase(difficulty = Raid.Difficulty.KR_NORMAL, isClear = false, mCheck = false)
     ),
     @ColumnInfo("isCheck") val isCheck: Boolean = true,
+    @ColumnInfo("isCompanionMode") val isCompanionMode: Boolean = true,
 )
 
 data class Phase(
     @ColumnInfo("difficulty") val difficulty: String = Raid.Difficulty.KR_NORMAL,
     @ColumnInfo("isClear") val isClear: Boolean = false,
     @ColumnInfo("mCheck") val mCheck: Boolean = false,
+    @ColumnInfo("isBoundSeeMore") val isBoundSeeMore: Boolean = true,
 )

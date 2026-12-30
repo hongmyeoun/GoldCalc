@@ -8,9 +8,11 @@ fun BasePhase(
     difficulty: String,
     clearCheck: Boolean,
     moreCheck: Boolean,
+    isBoundSeeMore: Boolean = true,
     onLevelClicked: () -> Unit,
     onClearClicked: (Boolean) -> Unit,
-    onMoreClicked: (Boolean) -> Unit
+    onMoreClicked: (Boolean) -> Unit,
+    onBoundSeeMoreToggle: () -> Unit = {}
 ) {
     Level(
         phase = phase,
@@ -23,34 +25,47 @@ fun BasePhase(
         clearCheck = clearCheck,
         onClearClicked = { onClearClicked(it) },
         moreCheck = moreCheck,
-        onMoreClicked = { onMoreClicked(it) }
+        onMoreClicked = { onMoreClicked(it) },
+        isBoundSeeMore = isBoundSeeMore,
+        onBoundSeeMoreToggle = onBoundSeeMoreToggle
     )
 }
 
 @Composable
 fun OnePhase(
     rotaR: Float,
-
     name: String,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
 
     phaseOneLevel: String,
-    phaseOneGold: Int,
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
     phaseOneSMC: Boolean,
     phaseOneCC: Boolean,
+    phaseOneBoundSeeMore: Boolean = true,
     onOnePhaseLevelClicked: () -> Unit,
     onOnePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onOnePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onOnePhaseBoundSeeMoreToggle: () -> Unit = {},
 ) {
     BossCard(
         rotaR = rotaR,
         raidBossImg = raidBossImg,
-        totalGold = totalGold,
+        tradeableTotal = tradeableTotal,
+        boundTotal = boundTotal,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
         phaseGoldTextUI = {
             OneGoldText(
                 name = name,
-                phaseOneGold = phaseOneGold,
+                isCompanionMode = isCompanionMode,
+                onCompanionModeClicked = onCompanionModeClicked,
+                phaseOneTradeable = phaseOneTradeable,
+                phaseOneBound = phaseOneBound
             )
         },
         phaseCheckUI = {
@@ -59,9 +74,11 @@ fun OnePhase(
                 difficulty = phaseOneLevel,
                 clearCheck = phaseOneCC,
                 moreCheck = phaseOneSMC,
+                isBoundSeeMore = phaseOneBoundSeeMore,
                 onLevelClicked = { onOnePhaseLevelClicked() },
                 onClearClicked = { onOnePhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onOnePhaseBoundSeeMoreToggle
             )
         }
     )
@@ -70,36 +87,51 @@ fun OnePhase(
 @Composable
 fun TwoPhase(
     rotaR: Float,
-
     name: String,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
 
     phaseOneLevel: String,
-    phaseOneGold: Int,
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
     phaseOneSMC: Boolean,
     phaseOneCC: Boolean,
+    phaseOneBoundSeeMore: Boolean = true,
     onOnePhaseLevelClicked: () -> Unit,
     onOnePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onOnePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onOnePhaseBoundSeeMoreToggle: () -> Unit = {},
 
     phaseTwoLevel: String,
-    phaseTwoGold: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
     phaseTwoSMC: Boolean,
     phaseTwoCC: Boolean,
+    phaseTwoBoundSeeMore: Boolean = true,
     onTwoPhaseLevelClicked: () -> Unit,
     onTwoPhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onTwoPhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onTwoPhaseBoundSeeMoreToggle: () -> Unit = {},
 ) {
     BossCard(
         rotaR = rotaR,
         raidBossImg = raidBossImg,
-        totalGold = totalGold,
+        tradeableTotal = tradeableTotal,
+        boundTotal = boundTotal,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
         phaseGoldTextUI = {
             TwoGoldText(
                 name = name,
-                phaseOneGold = phaseOneGold,
-                phaseTwoGold = phaseTwoGold
+                isCompanionMode = isCompanionMode,
+                onCompanionModeClicked = onCompanionModeClicked,
+                phaseOneTradeable = phaseOneTradeable,
+                phaseOneBound = phaseOneBound,
+                phaseTwoTradeable = phaseTwoTradeable,
+                phaseTwoBound = phaseTwoBound
             )
         },
         phaseCheckUI = {
@@ -108,9 +140,11 @@ fun TwoPhase(
                 difficulty = phaseOneLevel,
                 clearCheck = phaseOneCC,
                 moreCheck = phaseOneSMC,
+                isBoundSeeMore = phaseOneBoundSeeMore,
                 onLevelClicked = { onOnePhaseLevelClicked() },
                 onClearClicked = { onOnePhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onOnePhaseBoundSeeMoreToggle
             )
 
             BasePhase(
@@ -118,9 +152,11 @@ fun TwoPhase(
                 difficulty = phaseTwoLevel,
                 clearCheck = phaseTwoCC,
                 moreCheck = phaseTwoSMC,
+                isBoundSeeMore = phaseTwoBoundSeeMore,
                 onLevelClicked = { onTwoPhaseLevelClicked() },
                 onClearClicked = { onTwoPhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onTwoPhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onTwoPhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onTwoPhaseBoundSeeMoreToggle
             )
         }
     )
@@ -129,45 +165,64 @@ fun TwoPhase(
 @Composable
 fun ThreePhase(
     rotaR: Float,
-
     name: String,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
 
     phaseOneLevel: String,
-    phaseOneGold: Int,
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
     phaseOneSMC: Boolean,
     phaseOneCC: Boolean,
+    phaseOneBoundSeeMore: Boolean = true,
     onOnePhaseLevelClicked: () -> Unit,
     onOnePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onOnePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onOnePhaseBoundSeeMoreToggle: () -> Unit = {},
 
     phaseTwoLevel: String,
-    phaseTwoGold: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
     phaseTwoSMC: Boolean,
     phaseTwoCC: Boolean,
+    phaseTwoBoundSeeMore: Boolean = true,
     onTwoPhaseLevelClicked: () -> Unit,
     onTwoPhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onTwoPhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onTwoPhaseBoundSeeMoreToggle: () -> Unit = {},
 
     phaseThreeLevel: String,
-    phaseThreeGold: Int,
+    phaseThreeTradeable: Int,
+    phaseThreeBound: Int,
     phaseThreeSMC: Boolean,
     phaseThreeCC: Boolean,
+    phaseThreeBoundSeeMore: Boolean = true,
     onThreePhaseLevelClicked: () -> Unit,
     onThreePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onThreePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onThreePhaseBoundSeeMoreToggle: () -> Unit = {},
 ) {
     BossCard(
         rotaR = rotaR,
         raidBossImg = raidBossImg,
-        totalGold = totalGold,
+        tradeableTotal = tradeableTotal,
+        boundTotal = boundTotal,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
         phaseGoldTextUI = {
             ThreeGoldText(
                 name = name,
-                phaseOneGold = phaseOneGold,
-                phaseTwoGold = phaseTwoGold,
-                phaseThreeGold = phaseThreeGold
+                isCompanionMode = isCompanionMode,
+                onCompanionModeClicked = onCompanionModeClicked,
+                phaseOneTradeable = phaseOneTradeable,
+                phaseOneBound = phaseOneBound,
+                phaseTwoTradeable = phaseTwoTradeable,
+                phaseTwoBound = phaseTwoBound,
+                phaseThreeTradeable = phaseThreeTradeable,
+                phaseThreeBound = phaseThreeBound
             )
         },
         phaseCheckUI = {
@@ -176,9 +231,11 @@ fun ThreePhase(
                 difficulty = phaseOneLevel,
                 clearCheck = phaseOneCC,
                 moreCheck = phaseOneSMC,
+                isBoundSeeMore = phaseOneBoundSeeMore,
                 onLevelClicked = { onOnePhaseLevelClicked() },
                 onClearClicked = { onOnePhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onOnePhaseBoundSeeMoreToggle
             )
 
             BasePhase(
@@ -186,9 +243,11 @@ fun ThreePhase(
                 difficulty = phaseTwoLevel,
                 clearCheck = phaseTwoCC,
                 moreCheck = phaseTwoSMC,
+                isBoundSeeMore = phaseTwoBoundSeeMore,
                 onLevelClicked = { onTwoPhaseLevelClicked() },
                 onClearClicked = { onTwoPhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onTwoPhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onTwoPhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onTwoPhaseBoundSeeMoreToggle
             )
 
             BasePhase(
@@ -196,9 +255,11 @@ fun ThreePhase(
                 difficulty = phaseThreeLevel,
                 clearCheck = phaseThreeCC,
                 moreCheck = phaseThreeSMC,
+                isBoundSeeMore = phaseThreeBoundSeeMore,
                 onLevelClicked = { onThreePhaseLevelClicked() },
                 onClearClicked = { onThreePhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onThreePhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onThreePhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onThreePhaseBoundSeeMoreToggle
             )
         }
     )
@@ -207,54 +268,77 @@ fun ThreePhase(
 @Composable
 fun FourPhase(
     rotaR: Float,
-
     name: String,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
 
     phaseOneLevel: String,
-    phaseOneGold: Int,
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
     phaseOneSMC: Boolean,
     phaseOneCC: Boolean,
+    phaseOneBoundSeeMore: Boolean = true,
     onOnePhaseLevelClicked: () -> Unit,
     onOnePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onOnePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onOnePhaseBoundSeeMoreToggle: () -> Unit = {},
 
     phaseTwoLevel: String,
-    phaseTwoGold: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
     phaseTwoSMC: Boolean,
     phaseTwoCC: Boolean,
+    phaseTwoBoundSeeMore: Boolean = true,
     onTwoPhaseLevelClicked: () -> Unit,
     onTwoPhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onTwoPhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onTwoPhaseBoundSeeMoreToggle: () -> Unit = {},
 
     phaseThreeLevel: String,
-    phaseThreeGold: Int,
+    phaseThreeTradeable: Int,
+    phaseThreeBound: Int,
     phaseThreeSMC: Boolean,
     phaseThreeCC: Boolean,
+    phaseThreeBoundSeeMore: Boolean = true,
     onThreePhaseLevelClicked: () -> Unit,
     onThreePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onThreePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onThreePhaseBoundSeeMoreToggle: () -> Unit = {},
 
     phaseFourLevel: String,
-    phaseFourGold: Int,
+    phaseFourTradeable: Int,
+    phaseFourBound: Int,
     phaseFourSMC: Boolean,
     phaseFourCC: Boolean,
+    phaseFourBoundSeeMore: Boolean = true,
     onFourPhaseLevelClicked: () -> Unit,
     onFourPhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onFourPhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
+    onFourPhaseBoundSeeMoreToggle: () -> Unit = {},
 ) {
     BossCard(
         rotaR = rotaR,
         raidBossImg = raidBossImg,
-        totalGold = totalGold,
+        tradeableTotal = tradeableTotal,
+        boundTotal = boundTotal,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
         phaseGoldTextUI = {
             FourGoldText(
                 name = name,
-                phaseOneGold = phaseOneGold,
-                phaseTwoGold = phaseTwoGold,
-                phaseThreeGold = phaseThreeGold,
-                phaseFourGold = phaseFourGold
+                isCompanionMode = isCompanionMode,
+                onCompanionModeClicked = onCompanionModeClicked,
+                phaseOneTradeable = phaseOneTradeable,
+                phaseOneBound = phaseOneBound,
+                phaseTwoTradeable = phaseTwoTradeable,
+                phaseTwoBound = phaseTwoBound,
+                phaseThreeTradeable = phaseThreeTradeable,
+                phaseThreeBound = phaseThreeBound,
+                phaseFourTradeable = phaseFourTradeable,
+                phaseFourBound = phaseFourBound
             )
         },
         phaseCheckUI = {
@@ -263,9 +347,11 @@ fun FourPhase(
                 difficulty = phaseOneLevel,
                 clearCheck = phaseOneCC,
                 moreCheck = phaseOneSMC,
+                isBoundSeeMore = phaseOneBoundSeeMore,
                 onLevelClicked = { onOnePhaseLevelClicked() },
                 onClearClicked = { onOnePhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onOnePhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onOnePhaseBoundSeeMoreToggle
             )
 
             BasePhase(
@@ -273,9 +359,11 @@ fun FourPhase(
                 difficulty = phaseTwoLevel,
                 clearCheck = phaseTwoCC,
                 moreCheck = phaseTwoSMC,
+                isBoundSeeMore = phaseTwoBoundSeeMore,
                 onLevelClicked = { onTwoPhaseLevelClicked() },
                 onClearClicked = { onTwoPhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onTwoPhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onTwoPhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onTwoPhaseBoundSeeMoreToggle
             )
 
             BasePhase(
@@ -283,9 +371,11 @@ fun FourPhase(
                 difficulty = phaseThreeLevel,
                 clearCheck = phaseThreeCC,
                 moreCheck = phaseThreeSMC,
+                isBoundSeeMore = phaseThreeBoundSeeMore,
                 onLevelClicked = { onThreePhaseLevelClicked() },
                 onClearClicked = { onThreePhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onThreePhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onThreePhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onThreePhaseBoundSeeMoreToggle
             )
 
             BasePhase(
@@ -293,11 +383,12 @@ fun FourPhase(
                 difficulty = phaseFourLevel,
                 clearCheck = phaseFourCC,
                 moreCheck = phaseFourSMC,
+                isBoundSeeMore = phaseFourBoundSeeMore,
                 onLevelClicked = { onFourPhaseLevelClicked() },
                 onClearClicked = { onFourPhaseClearCheckBoxChecked(it) },
-                onMoreClicked = { onFourPhaseSeeMoreCheckBoxChecked(it) }
+                onMoreClicked = { onFourPhaseSeeMoreCheckBoxChecked(it) },
+                onBoundSeeMoreToggle = onFourPhaseBoundSeeMoreToggle
             )
-
         }
     )
 }

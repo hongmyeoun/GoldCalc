@@ -18,6 +18,8 @@ import com.hongmyeoun.goldcalc.viewModel.homework.ShadowRaidVM
 
 @Composable
 fun Shadow(viewModel: ShadowRaidVM) {
+    val serca = viewModel.serca
+    val belgardin = viewModel.belgardin
 
     var sercaRoatated by remember { mutableStateOf(false) }
     val sercaRotaR by animateFloatAsState(
@@ -59,41 +61,59 @@ fun Shadow(viewModel: ShadowRaidVM) {
                 TwoPhase(
                     rotaR = sercaRotaR,
 
-                    name = viewModel.serca.name,
+                    name = serca.name,
                     raidBossImg = R.drawable.logo_serca,
-                    totalGold = viewModel.serca.totalGold,
+                    tradeableTotal = serca.tradeableGold,
+                    boundTotal = serca.boundGold,
+                    isCompanionMode = serca.isCompanionMode,
+                    onCompanionModeClicked = {
+                        serca.onCompanionModeToggle()
+                        viewModel.sumGold()
+                    },
 
-                    phaseOneLevel = viewModel.serca.onePhase.level,
-                    phaseOneGold = viewModel.serca.onePhase.totalGold,
-                    phaseOneSMC = viewModel.serca.onePhase.seeMoreCheck,
-                    phaseOneCC = viewModel.serca.onePhase.clearCheck,
+                    phaseOneLevel = serca.onePhase.level,
+                    phaseOneTradeable = serca.onePhase.tradeableGold,
+                    phaseOneBound = serca.onePhase.boundGold,
+                    phaseOneSMC = serca.onePhase.seeMoreCheck,
+                    phaseOneCC = serca.onePhase.clearCheck,
+                    phaseOneBoundSeeMore = serca.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
-                        viewModel.serca.onePhase.onLevelClicked()
+                        serca.onePhase.onLevelClicked()
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
-                        viewModel.serca.onePhase.onClearCheckBoxClicked(it)
+                        serca.onePhase.onClearCheckBoxClicked(it)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
-                        viewModel.serca.onePhase.onSeeMoreCheckBoxClicked(it)
+                        serca.onePhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onOnePhaseBoundSeeMoreToggle = {
+                        serca.onePhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     },
 
-                    phaseTwoLevel = viewModel.serca.twoPhase.level,
-                    phaseTwoGold = viewModel.serca.twoPhase.totalGold,
-                    phaseTwoSMC = viewModel.serca.twoPhase.seeMoreCheck,
-                    phaseTwoCC = viewModel.serca.twoPhase.clearCheck,
+                    phaseTwoLevel = serca.twoPhase.level,
+                    phaseTwoTradeable = serca.twoPhase.tradeableGold,
+                    phaseTwoBound = serca.twoPhase.boundGold,
+                    phaseTwoSMC = serca.twoPhase.seeMoreCheck,
+                    phaseTwoCC = serca.twoPhase.clearCheck,
+                    phaseTwoBoundSeeMore = serca.twoPhase.isBoundSeeMore,
                     onTwoPhaseLevelClicked = {
-                        viewModel.serca.twoPhase.onLevelClicked()
+                        serca.twoPhase.onLevelClicked()
                         viewModel.sumGold()
                     },
                     onTwoPhaseClearCheckBoxChecked = {
-                        viewModel.serca.twoPhase.onClearCheckBoxClicked(it)
+                        serca.twoPhase.onClearCheckBoxClicked(it)
                         viewModel.sumGold()
                     },
                     onTwoPhaseSeeMoreCheckBoxChecked = {
-                        viewModel.serca.twoPhase.onSeeMoreCheckBoxClicked(it)
+                        serca.twoPhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onTwoPhaseBoundSeeMoreToggle = {
+                        serca.twoPhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     }
                 )
@@ -111,41 +131,59 @@ fun Shadow(viewModel: ShadowRaidVM) {
                 TwoPhase(
                     rotaR = belgardinRotaR,
 
-                    name = viewModel.belgardin.name,
+                    name = belgardin.name,
                     raidBossImg = R.drawable.logo_belgardin,
-                    totalGold = viewModel.belgardin.totalGold,
+                    tradeableTotal = belgardin.tradeableGold,
+                    boundTotal = belgardin.boundGold,
+                    isCompanionMode = belgardin.isCompanionMode,
+                    onCompanionModeClicked = {
+                        belgardin.onCompanionModeToggle()
+                        viewModel.sumGold()
+                    },
 
-                    phaseOneLevel = viewModel.belgardin.onePhase.level,
-                    phaseOneGold = viewModel.belgardin.onePhase.totalGold,
-                    phaseOneSMC = viewModel.belgardin.onePhase.seeMoreCheck,
-                    phaseOneCC = viewModel.belgardin.onePhase.clearCheck,
+                    phaseOneLevel = belgardin.onePhase.level,
+                    phaseOneTradeable = belgardin.onePhase.tradeableGold,
+                    phaseOneBound = belgardin.onePhase.boundGold,
+                    phaseOneSMC = belgardin.onePhase.seeMoreCheck,
+                    phaseOneCC = belgardin.onePhase.clearCheck,
+                    phaseOneBoundSeeMore = belgardin.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
-                        viewModel.belgardin.onePhase.onLevelClicked()
+                        belgardin.onePhase.onLevelClicked()
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
-                        viewModel.belgardin.onePhase.onClearCheckBoxClicked(it)
+                        belgardin.onePhase.onClearCheckBoxClicked(it)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
-                        viewModel.belgardin.onePhase.onSeeMoreCheckBoxClicked(it)
+                        belgardin.onePhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onOnePhaseBoundSeeMoreToggle = {
+                        belgardin.onePhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     },
 
-                    phaseTwoLevel = viewModel.belgardin.twoPhase.level,
-                    phaseTwoGold = viewModel.belgardin.twoPhase.totalGold,
-                    phaseTwoSMC = viewModel.belgardin.twoPhase.seeMoreCheck,
-                    phaseTwoCC = viewModel.belgardin.twoPhase.clearCheck,
+                    phaseTwoLevel = belgardin.twoPhase.level,
+                    phaseTwoTradeable = belgardin.twoPhase.tradeableGold,
+                    phaseTwoBound = belgardin.twoPhase.boundGold,
+                    phaseTwoSMC = belgardin.twoPhase.seeMoreCheck,
+                    phaseTwoCC = belgardin.twoPhase.clearCheck,
+                    phaseTwoBoundSeeMore = belgardin.twoPhase.isBoundSeeMore,
                     onTwoPhaseLevelClicked = {
-                        viewModel.belgardin.twoPhase.onLevelClicked()
+                        belgardin.twoPhase.onLevelClicked()
                         viewModel.sumGold()
                     },
                     onTwoPhaseClearCheckBoxChecked = {
-                        viewModel.belgardin.twoPhase.onClearCheckBoxClicked(it)
+                        belgardin.twoPhase.onClearCheckBoxClicked(it)
                         viewModel.sumGold()
                     },
                     onTwoPhaseSeeMoreCheckBoxChecked = {
-                        viewModel.belgardin.twoPhase.onSeeMoreCheckBoxClicked(it)
+                        belgardin.twoPhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onTwoPhaseBoundSeeMoreToggle = {
+                        belgardin.twoPhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     }
                 )

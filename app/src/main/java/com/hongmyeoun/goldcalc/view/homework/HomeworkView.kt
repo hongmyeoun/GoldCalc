@@ -75,9 +75,32 @@ private fun Homework(
     eventVM: EventRaidVM,
     navController: NavHostController
 ) {
-    LaunchedEffect(adVM.totalGold, sdVM.totalGold , eventVM.totalGold, viewModel.plusGold, viewModel.minusGold, viewModel.selectedTab) {
-        viewModel.updateTotalGold(adVM.totalGold, sdVM.totalGold, eventVM.totalGold)
+    // HomeworkView.kt 내부의 Homework 컴포저블 수정
+    LaunchedEffect(
+        adVM.totalGold, sdVM.totalGold, eventVM.totalGold,
+        viewModel.plusGold, viewModel.minusGold, viewModel.selectedTab
+    ) {
+        val adTradeable = if (adVM.cathedralCheck) adVM.cathedral.tradeableGold else 0
+        val adBound = if (adVM.cathedralCheck) adVM.cathedral.boundGold else 0
+
+        val sdTradeable = (if (sdVM.sercaCheck) sdVM.serca.tradeableGold else 0) +
+                (if (sdVM.belgardinCheck) sdVM.belgardin.tradeableGold else 0)
+        val sdBound = (if (sdVM.sercaCheck) sdVM.serca.boundGold else 0) +
+                (if (sdVM.belgardinCheck) sdVM.belgardin.boundGold else 0)
+
+        val evTradeable = if (eventVM.eventCheck) eventVM.event.tradeableGold else 0
+        val evBound = if (eventVM.eventCheck) eventVM.event.boundGold else 0
+
+        viewModel.updateTotalGold(
+            adTradeable = adTradeable,
+            adBound = adBound,
+            sdTradeable = sdTradeable,
+            sdBound = sdBound,
+            evTradeable = evTradeable,
+            evBound = evBound
+        )
     }
+
 
     val scrollState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }

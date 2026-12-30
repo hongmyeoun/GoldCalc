@@ -35,7 +35,8 @@ fun CheckLists(
                 0 -> {
                     TitleCard(
                         raidImg = R.drawable.shadow_icon,
-                        totalGold = sdVM.totalGold,
+                        tradeableGold = sdVM.tradeableGold,
+                        boundGold = sdVM.boundGold
                     ) {
                         Shadow(viewModel = sdVM)
                     }
@@ -44,7 +45,8 @@ fun CheckLists(
                 1 -> {
                     TitleCard(
                         raidImg = R.drawable.abyss_dungeon_icon,
-                        totalGold = adVM.totalGold,
+                        tradeableGold = adVM.tradeableGold,
+                        boundGold = adVM.boundGold
                     ) {
                         AbyssDungeon(viewModel = adVM)
                     }
@@ -52,7 +54,8 @@ fun CheckLists(
 
                 2 -> {
                     TitleCard(
-                        totalGold = eventVM.totalGold
+                        tradeableGold = eventVM.tradeableGold,
+                        boundGold = eventVM.boundGold
                     ) {
                         Event(viewModel = eventVM)
                     }

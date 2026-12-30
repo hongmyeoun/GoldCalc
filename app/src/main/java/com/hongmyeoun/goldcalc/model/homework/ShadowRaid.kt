@@ -1,114 +1,64 @@
 package com.hongmyeoun.goldcalc.model.homework
 
-import com.hongmyeoun.goldcalc.model.constants.raid.Gold
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 
 enum class ShadowRaid (
     val boss: String,
-    val seeMoreGold: Map<String, List<Int>>,
-    val clearGold: Map<String, List<Int>>
 ) {
-    SERCA(
-        boss = Raid.Name.SERCA,
-        seeMoreGold = mapOf(
-            Raid.Difficulty.NORMAL to Gold.SeeMore.Normal.SERCA,
-            Raid.Difficulty.HARD to Gold.SeeMore.Hard.SERCA,
-            Raid.Difficulty.NIGHTMARE to Gold.SeeMore.Nightmare.SERCA,
-        ),
-        clearGold = mapOf(
-            Raid.Difficulty.NORMAL to Gold.Clear.Normal.SERCA,
-            Raid.Difficulty.HARD to Gold.Clear.Hard.SERCA,
-            Raid.Difficulty.NIGHTMARE to Gold.Clear.Nightmare.SERCA,
-        )
-    ),
-    BELGARDIN(
-        boss = Raid.Name.BELGARDIN,
-        seeMoreGold = mapOf(
-            Raid.Difficulty.SOLO to Gold.SeeMore.Solo.BELGARDIN,
-            Raid.Difficulty.NORMAL to Gold.SeeMore.Normal.BELGARDIN,
-            Raid.Difficulty.HARD to Gold.SeeMore.Hard.BELGARDIN,
-            Raid.Difficulty.NIGHTMARE to Gold.SeeMore.Nightmare.BELGARDIN,
-        ),
-        clearGold = mapOf(
-            Raid.Difficulty.SOLO to Gold.Clear.Solo.BELGARDIN,
-            Raid.Difficulty.NORMAL to Gold.Clear.Normal.BELGARDIN,
-            Raid.Difficulty.HARD to Gold.Clear.Hard.BELGARDIN,
-            Raid.Difficulty.NIGHTMARE to Gold.Clear.Nightmare.BELGARDIN,
-        )
-    );
-    fun getBossInfo(mode: String): Pair<List<Int>, List<Int>> {
-        val seeMoreGold = seeMoreGold[mode] ?: emptyList()
-        val clearGold = clearGold[mode] ?: emptyList()
-        return Pair(seeMoreGold, clearGold)
-    }
+    SERCA(boss = Raid.Name.SERCA),
+    BELGARDIN(boss = Raid.Name.BELGARDIN);
 }
 
 class ShadowRaidModel(character: Character?) {
-    val serca: Serca = if (character != null) {
-        Serca(character)
-    } else {
-        Serca(null)
-    }
-
-    val belgardin: Belgardin = if (character != null) {
-        Belgardin(character)
-    } else {
-        Belgardin(null)
-    }
+    val serca: Serca = Serca(character)
+    val belgardin: Belgardin = Belgardin(character)
 }
 
 class Serca(character: Character?) {
-    val name = ShadowRaid.SERCA.boss
-    private val seeMoreGold = ShadowRaid.SERCA.getBossInfo(Raid.Difficulty.NORMAL).first + ShadowRaid.SERCA.getBossInfo(Raid.Difficulty.HARD).first + ShadowRaid.SERCA.getBossInfo(Raid.Difficulty.NIGHTMARE).first
-    private val clearGold = ShadowRaid.SERCA.getBossInfo(Raid.Difficulty.NORMAL).second + ShadowRaid.SERCA.getBossInfo(Raid.Difficulty.HARD).second + ShadowRaid.SERCA.getBossInfo(Raid.Difficulty.NIGHTMARE).second
-
+    val name = Raid.Name.SERCA
     val isChecked = character?.checkList?.shadow?.get(0)?.isCheck ?: false
+    private val isCompanionModeSaved = character?.checkList?.shadow?.get(0)?.isCompanionMode ?: true
 
     private val getOnePhase = character?.checkList?.shadow?.get(0)?.phases?.get(0)
-
-    private val onePhaseDifficulty = getOnePhase?.difficulty ?: Raid.Difficulty.KR_NORMAL
-    private val onePhaseIsClear = getOnePhase?.isClear ?: false
-    private val onePhaseMCheck = getOnePhase?.mCheck ?: false
+    private val getTwoPhase = character?.checkList?.shadow?.get(0)?.phases?.get(1)
 
     val onePhase = PhaseInfo(
-        difficulty = onePhaseDifficulty,
-        isClearCheck = onePhaseIsClear,
-        moreCheck = onePhaseMCheck,
+        raidName = name,
+        initialCompanionMode = isCompanionModeSaved,
+        phaseIndex = 0,
+        difficulty = getOnePhase?.difficulty ?: if (isCompanionModeSaved) Raid.Difficulty.KR_NORMAL else Raid.Difficulty.KR_HARD,
+        isClearCheck = getOnePhase?.isClear ?: false,
+        moreCheck = getOnePhase?.mCheck ?: false,
         isChecked = isChecked,
-        isShadowRaid = true,
-        seeMoreGoldN = seeMoreGold[0],
-        seeMoreGoldH = seeMoreGold[2],
-        seeMoreGoldNM = seeMoreGold[4],
-        clearGoldN = clearGold[0],
-        clearGoldH = clearGold[2],
-        clearGoldNM = clearGold[4]
+        boundSeeMore = getOnePhase?.isBoundSeeMore ?: true
     )
-
-    private val gettwoPhase = character?.checkList?.shadow?.get(0)?.phases?.get(1)
-
-    private val twoPhaseDifficulty = gettwoPhase?.difficulty ?: Raid.Difficulty.KR_NORMAL
-    private val twoPhaseIsClear = gettwoPhase?.isClear ?: false
-    private val twoPhaseMCheck = gettwoPhase?.mCheck ?: false
 
     val twoPhase = PhaseInfo(
-        difficulty = twoPhaseDifficulty,
-        isClearCheck = twoPhaseIsClear,
-        moreCheck = twoPhaseMCheck,
+        raidName = name,
+        initialCompanionMode = isCompanionModeSaved,
+        phaseIndex = 1,
+        difficulty = getTwoPhase?.difficulty ?: if (isCompanionModeSaved) Raid.Difficulty.KR_NORMAL else Raid.Difficulty.KR_HARD,
+        isClearCheck = getTwoPhase?.isClear ?: false,
+        moreCheck = getTwoPhase?.mCheck ?: false,
         isChecked = isChecked,
-        isShadowRaid = true,
-        seeMoreGoldN = seeMoreGold[1],
-        seeMoreGoldH = seeMoreGold[3],
-        seeMoreGoldNM = seeMoreGold[5],
-        clearGoldN = clearGold[1],
-        clearGoldH = clearGold[3],
-        clearGoldNM = clearGold[5]
+        boundSeeMore = getTwoPhase?.isBoundSeeMore ?: true
     )
 
-    var totalGold = onePhase.totalGold + twoPhase.totalGold
+    val isCompanionMode get() = onePhase.isCompanionMode
+
+    val tradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
+    val boundGold get() = onePhase.boundGold + twoPhase.boundGold
+    val totalGold get() = onePhase.totalGold + twoPhase.totalGold
 
     fun totalGold() {
-        totalGold = onePhase.totalGold + twoPhase.totalGold
+        onePhase.recalculate()
+        twoPhase.recalculate()
+    }
+
+    fun onCompanionModeToggle() {
+        onePhase.onCompanionModeToggle()
+        twoPhase.onCompanionModeToggle()
     }
 
     fun onShowChecked() {
@@ -118,62 +68,49 @@ class Serca(character: Character?) {
 }
 
 class Belgardin(character: Character?) {
-    val name = ShadowRaid.BELGARDIN.boss
-    private val seeMoreGold = ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.NORMAL).first + ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.HARD).first + ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.NIGHTMARE).first + ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.SOLO).first
-    private val clearGold = ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.NORMAL).second + ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.HARD).second + ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.NIGHTMARE).second + ShadowRaid.BELGARDIN.getBossInfo(Raid.Difficulty.SOLO).second
-
+    val name = Raid.Name.BELGARDIN
     val isChecked = character?.checkList?.shadow?.get(1)?.isCheck ?: false
+    private val isCompanionModeSaved = character?.checkList?.shadow?.get(1)?.isCompanionMode ?: true
 
     private val getOnePhase = character?.checkList?.shadow?.get(1)?.phases?.get(0)
-
-    private val onePhaseDifficulty = getOnePhase?.difficulty ?: Raid.Difficulty.KR_NORMAL
-    private val onePhaseIsClear = getOnePhase?.isClear ?: false
-    private val onePhaseMCheck = getOnePhase?.mCheck ?: false
+    private val getTwoPhase = character?.checkList?.shadow?.get(1)?.phases?.get(1)
 
     val onePhase = PhaseInfo(
-        difficulty = onePhaseDifficulty,
-        isClearCheck = onePhaseIsClear,
-        moreCheck = onePhaseMCheck,
+        raidName = name,
+        initialCompanionMode = isCompanionModeSaved,
+        phaseIndex = 0,
+        difficulty = getOnePhase?.difficulty ?: if (isCompanionModeSaved) Raid.Difficulty.KR_NORMAL else Raid.Difficulty.KR_HARD,
+        isClearCheck = getOnePhase?.isClear ?: false,
+        moreCheck = getOnePhase?.mCheck ?: false,
         isChecked = isChecked,
-        noSolo = false,
-        isShadowRaid = true,
-        seeMoreGoldN = seeMoreGold[0],
-        seeMoreGoldH = seeMoreGold[2],
-        seeMoreGoldNM = seeMoreGold[4],
-        seeMoreGoldS = seeMoreGold[6],
-        clearGoldN = clearGold[0],
-        clearGoldH = clearGold[2],
-        clearGoldNM = clearGold[4],
-        clearGoldS = clearGold[6]
+        boundSeeMore = getOnePhase?.isBoundSeeMore ?: true
     )
-
-    private val gettwoPhase = character?.checkList?.shadow?.get(1)?.phases?.get(1)
-
-    private val twoPhaseDifficulty = gettwoPhase?.difficulty ?: Raid.Difficulty.KR_NORMAL
-    private val twoPhaseIsClear = gettwoPhase?.isClear ?: false
-    private val twoPhaseMCheck = gettwoPhase?.mCheck ?: false
 
     val twoPhase = PhaseInfo(
-        difficulty = twoPhaseDifficulty,
-        isClearCheck = twoPhaseIsClear,
-        moreCheck = twoPhaseMCheck,
+        raidName = name,
+        initialCompanionMode = isCompanionModeSaved,
+        phaseIndex = 1,
+        difficulty = getTwoPhase?.difficulty ?: if (isCompanionModeSaved) Raid.Difficulty.KR_NORMAL else Raid.Difficulty.KR_HARD,
+        isClearCheck = getTwoPhase?.isClear ?: false,
+        moreCheck = getTwoPhase?.mCheck ?: false,
         isChecked = isChecked,
-        noSolo = false,
-        isShadowRaid = true,
-        seeMoreGoldN = seeMoreGold[1],
-        seeMoreGoldH = seeMoreGold[3],
-        seeMoreGoldNM = seeMoreGold[5],
-        seeMoreGoldS = seeMoreGold[7],
-        clearGoldN = clearGold[1],
-        clearGoldH = clearGold[3],
-        clearGoldNM = clearGold[5],
-        clearGoldS = clearGold[7]
+        boundSeeMore = getTwoPhase?.isBoundSeeMore ?: true
     )
 
-    var totalGold = onePhase.totalGold + twoPhase.totalGold
+    val isCompanionMode get() = onePhase.isCompanionMode
+
+    val tradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
+    val boundGold get() = onePhase.boundGold + twoPhase.boundGold
+    val totalGold get() = onePhase.totalGold + twoPhase.totalGold
 
     fun totalGold() {
-        totalGold = onePhase.totalGold + twoPhase.totalGold
+        onePhase.recalculate()
+        twoPhase.recalculate()
+    }
+
+    fun onCompanionModeToggle() {
+        onePhase.onCompanionModeToggle()
+        twoPhase.onCompanionModeToggle()
     }
 
     fun onShowChecked() {

@@ -46,12 +46,20 @@ fun Event(viewModel: EventRaidVM) {
 
                     name = viewModel.event.name,
                     raidBossImg = R.drawable.logo_kazeroth,
-                    totalGold = viewModel.event.totalGold,
+                    tradeableTotal = viewModel.event.onePhase.tradeableGold,
+                    boundTotal = viewModel.event.onePhase.boundGold,
+                    isCompanionMode = viewModel.event.isCompanionMode,
+                    onCompanionModeClicked = {
+                        viewModel.event.onCompanionModeToggle()
+                        viewModel.sumGold()
+                    },
 
                     phaseOneLevel = viewModel.event.onePhase.level,
-                    phaseOneGold = viewModel.event.onePhase.totalGold,
+                    phaseOneTradeable = viewModel.event.onePhase.tradeableGold,
+                    phaseOneBound = viewModel.event.onePhase.boundGold,
                     phaseOneSMC = viewModel.event.onePhase.seeMoreCheck,
                     phaseOneCC = viewModel.event.onePhase.clearCheck,
+                    phaseOneBoundSeeMore = viewModel.event.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
                         viewModel.event.onePhase.onLevelClicked()
                         viewModel.sumGold()
@@ -62,6 +70,10 @@ fun Event(viewModel: EventRaidVM) {
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
                         viewModel.event.onePhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onOnePhaseBoundSeeMoreToggle = {
+                        viewModel.event.onePhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     }
                 )

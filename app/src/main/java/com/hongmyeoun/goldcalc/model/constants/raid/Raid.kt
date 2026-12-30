@@ -22,10 +22,12 @@ class Raid {
         const val HARD = "hard"
         const val SOLO = "solo"
         const val NIGHTMARE = "nightmare"
+        const val MASTER = "master"
 
         const val KR_NORMAL = "노말"
         const val KR_HARD = "하드"
         const val KR_SOLO = "솔로잉"
         const val KR_NIGHTMARE = "나이트메어"
+        const val KR_MASTER = "마스터"
     }
 }

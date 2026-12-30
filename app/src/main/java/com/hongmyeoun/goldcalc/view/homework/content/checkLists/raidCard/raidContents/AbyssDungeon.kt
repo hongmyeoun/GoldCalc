@@ -18,6 +18,8 @@ import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
 
 @Composable
 fun AbyssDungeon(viewModel: AbyssDungeonVM) {
+    val cathedral = viewModel.cathedral
+
     var cathedralRotated by remember { mutableStateOf(false) }
 
     val cathedralRotaR by animateFloatAsState(
@@ -45,46 +47,63 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM) {
                 TwoPhase(
                     rotaR = cathedralRotaR,
 
-                    name = viewModel.cathedral.name,
+                    name = cathedral.name,
                     raidBossImg = R.drawable.logo_cathedral,
-                    totalGold = viewModel.cathedral.totalGold,
+                    tradeableTotal = cathedral.tradeableGold,
+                    boundTotal = cathedral.boundGold,
+                    isCompanionMode = cathedral.isCompanionMode,
+                    onCompanionModeClicked = {
+                        cathedral.onCompanionModeToggle()
+                        viewModel.sumGold()
+                    },
 
-                    phaseOneLevel = viewModel.cathedral.onePhase.level,
-                    phaseOneGold = viewModel.cathedral.onePhase.totalGold,
-                    phaseOneSMC = viewModel.cathedral.onePhase.seeMoreCheck,
-                    phaseOneCC = viewModel.cathedral.onePhase.clearCheck,
+                    phaseOneLevel = cathedral.onePhase.level,
+                    phaseOneTradeable = cathedral.onePhase.tradeableGold,
+                    phaseOneBound = cathedral.onePhase.boundGold,
+                    phaseOneSMC = cathedral.onePhase.seeMoreCheck,
+                    phaseOneCC = cathedral.onePhase.clearCheck,
+                    phaseOneBoundSeeMore = cathedral.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
-                        viewModel.cathedral.onePhase.onLevelClicked()
+                        cathedral.onePhase.onLevelClicked()
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
-                        viewModel.cathedral.onePhase.onClearCheckBoxClicked(it)
+                        cathedral.onePhase.onClearCheckBoxClicked(it)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
-                        viewModel.cathedral.onePhase.onSeeMoreCheckBoxClicked(it)
+                        cathedral.onePhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onOnePhaseBoundSeeMoreToggle = {
+                        cathedral.onePhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     },
 
-                    phaseTwoLevel = viewModel.cathedral.twoPhase.level,
-                    phaseTwoGold = viewModel.cathedral.twoPhase.totalGold,
-                    phaseTwoSMC = viewModel.cathedral.twoPhase.seeMoreCheck,
-                    phaseTwoCC = viewModel.cathedral.twoPhase.clearCheck,
+                    phaseTwoLevel = cathedral.twoPhase.level,
+                    phaseTwoTradeable = cathedral.twoPhase.tradeableGold,
+                    phaseTwoBound = cathedral.twoPhase.boundGold,
+                    phaseTwoSMC = cathedral.twoPhase.seeMoreCheck,
+                    phaseTwoCC = cathedral.twoPhase.clearCheck,
+                    phaseTwoBoundSeeMore = cathedral.twoPhase.isBoundSeeMore,
                     onTwoPhaseLevelClicked = {
-                        viewModel.cathedral.twoPhase.onLevelClicked()
+                        cathedral.twoPhase.onLevelClicked()
                         viewModel.sumGold()
                     },
                     onTwoPhaseClearCheckBoxChecked = {
-                        viewModel.cathedral.twoPhase.onClearCheckBoxClicked(it)
+                        cathedral.twoPhase.onClearCheckBoxClicked(it)
                         viewModel.sumGold()
                     },
                     onTwoPhaseSeeMoreCheckBoxChecked = {
-                        viewModel.cathedral.twoPhase.onSeeMoreCheckBoxClicked(it)
+                        cathedral.twoPhase.onSeeMoreCheckBoxClicked(it)
+                        viewModel.sumGold()
+                    },
+                    onTwoPhaseBoundSeeMoreToggle = {
+                        cathedral.twoPhase.onBoundSeeMoreToggle()
                         viewModel.sumGold()
                     }
                 )
             }
         )
     }
-
 }

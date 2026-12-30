@@ -34,15 +34,20 @@ fun TwoPhaseNoHard(
 
     name: String,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
 
-    phaseOneGold: Int,
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
     phaseOneSMC: Boolean,
     phaseOneCC: Boolean,
     onOnePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onOnePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
 
-    phaseTwoGold: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
     phaseTwoSMC: Boolean,
     phaseTwoCC: Boolean,
     onTwoPhaseClearCheckBoxChecked: (Boolean) -> Unit,
@@ -51,12 +56,19 @@ fun TwoPhaseNoHard(
     BossCard(
         rotaR = rotaR,
         raidBossImg = raidBossImg,
-        totalGold = totalGold,
+        tradeableTotal = tradeableTotal,
+        boundTotal = boundTotal,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
         phaseGoldTextUI = {
             TwoGoldText(
                 name = name,
-                phaseOneGold = phaseOneGold,
-                phaseTwoGold = phaseTwoGold
+                isCompanionMode = isCompanionMode,
+                onCompanionModeClicked = onCompanionModeClicked,
+                phaseOneTradeable = phaseOneTradeable,
+                phaseOneBound = phaseOneBound,
+                phaseTwoTradeable = phaseTwoTradeable,
+                phaseTwoBound = phaseTwoBound
             )
         },
         phaseCheckUI = {
@@ -87,10 +99,14 @@ fun FourPhaseLastHard(
 
     name: String,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
 
     phaseOneLevel: String,
-    phaseOneGold: Int,
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
     phaseOneSMC: Boolean,
     phaseOneCC: Boolean,
     onOnePhaseLevelClicked: () -> Unit,
@@ -98,7 +114,8 @@ fun FourPhaseLastHard(
     onOnePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
 
     phaseTwoLevel: String,
-    phaseTwoGold: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
     phaseTwoSMC: Boolean,
     phaseTwoCC: Boolean,
     onTwoPhaseLevelClicked: () -> Unit,
@@ -106,14 +123,16 @@ fun FourPhaseLastHard(
     onTwoPhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
 
     phaseThreeLevel: String,
-    phaseThreeGold: Int,
+    phaseThreeTradeable: Int,
+    phaseThreeBound: Int,
     phaseThreeSMC: Boolean,
     phaseThreeCC: Boolean,
     onThreePhaseLevelClicked: () -> Unit,
     onThreePhaseClearCheckBoxChecked: (Boolean) -> Unit,
     onThreePhaseSeeMoreCheckBoxChecked: (Boolean) -> Unit,
 
-    phaseFourGold: Int,
+    phaseFourTradeable: Int,
+    phaseFourBound: Int,
     phaseFourSMC: Boolean,
     phaseFourCC: Boolean,
     onFourPhaseClearCheckBoxChecked: (Boolean) -> Unit,
@@ -122,14 +141,23 @@ fun FourPhaseLastHard(
     BossCard(
         rotaR = rotaR,
         raidBossImg = raidBossImg,
-        totalGold = totalGold,
+        tradeableTotal = tradeableTotal,
+        boundTotal = boundTotal,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
         phaseGoldTextUI = {
             FourGoldText(
                 name = name,
-                phaseOneGold = phaseOneGold,
-                phaseTwoGold = phaseTwoGold,
-                phaseThreeGold = phaseThreeGold,
-                phaseFourGold = phaseFourGold
+                isCompanionMode = isCompanionMode,
+                onCompanionModeClicked = onCompanionModeClicked,
+                phaseOneTradeable = phaseOneTradeable,
+                phaseOneBound = phaseOneBound,
+                phaseTwoTradeable = phaseTwoTradeable,
+                phaseTwoBound = phaseTwoBound,
+                phaseThreeTradeable = phaseThreeTradeable,
+                phaseThreeBound = phaseThreeBound,
+                phaseFourTradeable = phaseFourTradeable,
+                phaseFourBound = phaseFourBound
             )
         },
         phaseCheckUI = {

@@ -13,10 +13,14 @@ class AbyssDungeonVM(val character: Character?): ViewModel() {
     val cathedral = adModel.cathedral
 
     var totalGold by mutableStateOf(0)
+    var tradeableGold by mutableStateOf(0)
+    var boundGold by mutableStateOf(0)
 
     fun sumGold(){
         cathedral.totalGold()
         totalGold = cathedral.totalGold
+        tradeableGold = cathedral.tradeableGold
+        boundGold = cathedral.boundGold
     }
 
     init {

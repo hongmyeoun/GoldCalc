@@ -14,11 +14,15 @@ class ShadowRaidVM(val character: Character?): ViewModel() {
     val belgardin = sdModel.belgardin
 
     var totalGold by mutableStateOf(0)
+    var tradeableGold by mutableStateOf(0)
+    var boundGold by mutableStateOf(0)
 
     fun sumGold() {
         serca.totalGold()
         belgardin.totalGold()
         totalGold = serca.totalGold + belgardin.totalGold
+        tradeableGold = serca.tradeableGold + belgardin.tradeableGold
+        boundGold = serca.boundGold + belgardin.boundGold
     }
 
     init {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,9 +35,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.hongmyeoun.goldcalc.model.common.ImageReturn.goldImage
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
 import com.hongmyeoun.goldcalc.model.constants.viewConst.ButtonText
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Homework
@@ -44,6 +42,7 @@ import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.navigation.Screen
 import com.hongmyeoun.goldcalc.ui.theme.GreenQual
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
+import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase.GoldImage
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
@@ -70,7 +69,6 @@ fun HomeworkBottomBar(
 }
 
 
-
 @Composable
 private fun BottomBar(
     viewModel: HomeworkVM,
@@ -80,7 +78,12 @@ private fun BottomBar(
     val character by viewModel.character.collectAsState()
 
     val borderPadding = if (viewModel.expanded) Modifier
-        .padding(start = 16.dp, end = 8.dp, bottom = 16.dp, top = 16.dp) else Modifier.padding(start = 16.dp, end = 8.dp, bottom = 16.dp)
+        .padding(
+            start = 16.dp,
+            end = 8.dp,
+            bottom = 16.dp,
+            top = 16.dp
+        ) else Modifier.padding(start = 16.dp, end = 8.dp, bottom = 16.dp)
 
     var dragOffsetY by remember { mutableStateOf(0f) }
     val threshold = 100f
@@ -121,31 +124,51 @@ fun BottomBarTexts(
     onDoneClicked: () -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 1. 왼쪽: 변경 전 -> 변경 후 골드 영역 (하단 기준으로 정렬해 화살표 위치를 두 골드 줄 사이에 맞춤)
         Row(
-            modifier = Modifier.weight(3f),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Bottom
         ) {
-            GoldText(beforeOrAfter = Homework.BEFORE, gold = character?.weeklyGold ?: 0)
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Icon(
-                imageVector = Icons.Default.ArrowForward,
-                tint = Color.White,
-                contentDescription = "화살표"
+            GoldText(
+                beforeOrAfter = Homework.BEFORE,
+                tradeableGold = character?.earnGold ?: 0,
+                boundGold = character?.boundEarnGold ?: 0
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
-            GoldText(beforeOrAfter = Homework.AFTER, gold = viewModel.totalGold)
+            // 두 골드 줄(약 44.dp 높이)의 정중앙에 화살표 배치
+            Box(
+                modifier = Modifier.height(44.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    imageVector = Icons.Default.ArrowForward,
+                    tint = Color.White,
+                    contentDescription = "화살표"
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+
+            GoldText(
+                beforeOrAfter = Homework.AFTER,
+                tradeableGold = viewModel.afterTradeableGold,
+                boundGold = viewModel.afterBoundGold
+            )
         }
 
+        // 2. 가운데: 남은 공간을 밀어내어 버튼을 오른쪽 끝에 고정
+        Spacer(modifier = Modifier.weight(1f))
+
+        // 3. 오른쪽: 취소 / 완료 버튼 영역
         Row(
-            horizontalArrangement = Arrangement.End
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedButton(
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = Color.White
                 ),
@@ -157,11 +180,12 @@ fun BottomBarTexts(
                     }
                 }
             ) {
-                Text(ButtonText.CANCEL)
+                Text(ButtonText.CANCEL, fontSize = 13.sp)
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
 
             Button(
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = GreenQual,
                     contentColor = Color.White
@@ -175,7 +199,7 @@ fun BottomBarTexts(
                     }
                 }
             ) {
-                Text(text = ButtonText.CONFIRM)
+                Text(text = ButtonText.CONFIRM, fontSize = 13.sp)
             }
         }
     }
@@ -202,27 +226,45 @@ fun DragDerivationIcon() {
     Spacer(modifier = Modifier.height(16.dp))
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun GoldText(beforeOrAfter: String, gold: Int) {
+fun GoldText(
+    beforeOrAfter: String,
+    tradeableGold: Int,
+    boundGold: Int
+) {
     Column {
         Text(
             text = "변경 $beforeOrAfter",
-            style = titleTextStyle(fontSize = 18.sp)
+            style = titleTextStyle(fontSize = 15.sp)
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlideImage(
-                modifier = Modifier.size(18.dp),
-                model = goldImage(gold),
-                contentDescription = "골드 이미지",
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = gold.formatWithCommas(),
-                style = normalTextStyle(fontSize = 14.sp)
-            )
-        }
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 1. 유통 골드 줄
+        GoldRow(gold = tradeableGold, isBound = false)
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 2. 귀속 골드 줄
+        GoldRow(gold = boundGold, isBound = true)
+    }
+}
+
+@Composable
+private fun GoldRow(gold: Int, isBound: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GoldImage(
+            gold = gold,
+            isBound = isBound,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = gold.formatWithCommas(),
+            style = normalTextStyle(fontSize = 17.sp),
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }

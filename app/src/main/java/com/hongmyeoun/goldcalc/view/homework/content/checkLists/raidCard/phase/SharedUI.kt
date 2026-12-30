@@ -1,12 +1,16 @@
 package com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -43,7 +47,10 @@ import com.hongmyeoun.goldcalc.view.common.noRippleClickable
 fun BossCard(
     rotaR: Float,
     raidBossImg: Int,
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
     phaseGoldTextUI: @Composable () -> Unit,
     phaseCheckUI: @Composable () -> Unit,
 ) {
@@ -75,10 +82,9 @@ fun BossCard(
                     .padding(start = 16.dp, end = 8.dp, top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 phaseGoldTextUI()
 
-                TotalGoldText(totalGold = totalGold)
+                TotalGoldText(tradeableTotal = tradeableTotal, boundTotal = boundTotal)
             }
         }
 
@@ -88,138 +94,297 @@ fun BossCard(
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
+fun GoldImage(
+    gold: Int,
+    isBound: Boolean = false,
+    modifier: Modifier = Modifier.size(25.dp)
+) {
+    Box(modifier = modifier) {
+        GlideImage(
+            modifier = Modifier.fillMaxSize(),
+            model = goldImage(gold),
+            contentDescription = "골드"
+        )
+        if (isBound) {
+            GlideImage(
+                modifier = Modifier
+                    .size(20.dp)
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-4).dp, y = 4.dp),
+                model = com.hongmyeoun.goldcalc.R.drawable.bounded,
+                contentDescription = "귀속 배지"
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
 private fun TotalGoldText(
-    totalGold: Int,
+    tradeableTotal: Int,
+    boundTotal: Int,
 ) {
     Divider(color = Color.White)
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = Homework.TOTAL_GOLD
-        )
-        Text(
-            modifier = Modifier.weight(0.7f),
-            text = totalGold.formatWithCommas(),
-            textAlign = TextAlign.End
-        )
-        GlideImage(
-            modifier = Modifier
-                .weight(0.3f)
-                .size(16.dp),
-            alignment = Alignment.Center,
-            model = goldImage(totalGold),
-            contentDescription = "골드 아이콘"
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (tradeableTotal > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "합 : ")
+                Text(
+                    modifier = Modifier.weight(0.7f),
+                    text = tradeableTotal.formatWithCommas(),
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                GoldImage(
+                    gold = tradeableTotal,
+                    isBound = false,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        if (boundTotal > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = if (tradeableTotal > 0) "합 (귀속) : " else "합 : ")
+                Text(
+                    modifier = Modifier.weight(0.7f),
+                    text = boundTotal.formatWithCommas(),
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                GoldImage(
+                    gold = boundTotal,
+                    isBound = true,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        if (tradeableTotal == 0 && boundTotal == 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "합 : ")
+                Text(
+                    modifier = Modifier.weight(0.7f),
+                    text = "0",
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                GoldImage(
+                    gold = 0,
+                    isBound = false,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun RaidNameText(name: String) {
+private fun RaidNameText(
+    name: String,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {}
+) {
     Text(
         text = name,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold
     )
 
-    Spacer(modifier = Modifier.height(64.dp))
+    OutlinedButton(
+        onClick = { onCompanionModeClicked() },
+        modifier = Modifier.padding(vertical = 4.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (isCompanionMode) PurpleQual else GreenQual
+        )
+    ) {
+        Text(text = if (isCompanionMode) "동료모드" else "파티모드")
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun BaseGoldText(
     phase: String,
-    phaseGold: Int
+    tradeableGold: Int,
+    boundGold: Int
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = "$phase : ")
-        Text(
-            modifier = Modifier.weight(0.7f),
-            text = phaseGold.formatWithCommas(),
-            textAlign = TextAlign.End
-        )
-        GlideImage(
-            modifier = Modifier
-                .weight(0.3f)
-                .size(16.dp),
-            alignment = Alignment.Center,
-            model = goldImage(phaseGold),
-            contentDescription = "골드 아이콘"
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (tradeableGold > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "$phase : ")
+                Text(
+                    modifier = Modifier.weight(0.7f),
+                    text = tradeableGold.formatWithCommas(),
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                GoldImage(
+                    gold = tradeableGold,
+                    isBound = false,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        if (boundGold > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = if (tradeableGold > 0) "$phase (귀속) : " else "$phase : ")
+                Text(
+                    modifier = Modifier.weight(0.7f),
+                    text = boundGold.formatWithCommas(),
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                GoldImage(
+                    gold = boundGold,
+                    isBound = true,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        if (tradeableGold == 0 && boundGold == 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "$phase : ")
+                Text(
+                    modifier = Modifier.weight(0.7f),
+                    text = "0",
+                    textAlign = TextAlign.End
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                GoldImage(
+                    gold = 0,
+                    isBound = false,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }
 
 @Composable
 fun OneGoldText(
     name: String,
-    phaseOneGold: Int
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
+    phaseOneTradeable: Int,
+    phaseOneBound: Int
 ) {
-    RaidNameText(name = name)
+    RaidNameText(
+        name = name,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked
+    )
 
     BaseGoldText(
         phase = Homework.PHASE_ONE_NUM,
-        phaseGold = phaseOneGold
+        tradeableGold = phaseOneTradeable,
+        boundGold = phaseOneBound
     )
 }
 
 @Composable
 fun TwoGoldText(
     name: String,
-    phaseOneGold: Int,
-    phaseTwoGold: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
 ) {
-    RaidNameText(name = name)
+    RaidNameText(
+        name = name,
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked
+    )
 
     BaseGoldText(
         phase = Homework.PHASE_ONE_NUM,
-        phaseGold = phaseOneGold
+        tradeableGold = phaseOneTradeable,
+        boundGold = phaseOneBound
     )
     BaseGoldText(
         phase = Homework.PHASE_TWO_NUM,
-        phaseGold = phaseTwoGold
+        tradeableGold = phaseTwoTradeable,
+        boundGold = phaseTwoBound
     )
 }
 
 @Composable
 fun ThreeGoldText(
     name: String,
-    phaseOneGold: Int,
-    phaseTwoGold: Int,
-    phaseThreeGold: Int,
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
+    phaseThreeTradeable: Int,
+    phaseThreeBound: Int,
 ) {
     TwoGoldText(
         name = name,
-        phaseOneGold = phaseOneGold,
-        phaseTwoGold = phaseTwoGold
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
+        phaseOneTradeable = phaseOneTradeable,
+        phaseOneBound = phaseOneBound,
+        phaseTwoTradeable = phaseTwoTradeable,
+        phaseTwoBound = phaseTwoBound
     )
     BaseGoldText(
         phase = Homework.PHASE_THREE_NUM,
-        phaseGold = phaseThreeGold
+        tradeableGold = phaseThreeTradeable,
+        boundGold = phaseThreeBound
     )
 }
 
 @Composable
 fun FourGoldText(
     name: String,
-    phaseOneGold: Int,
-    phaseTwoGold: Int,
-    phaseThreeGold: Int,
-    phaseFourGold: Int
+    isCompanionMode: Boolean = false,
+    onCompanionModeClicked: () -> Unit = {},
+    phaseOneTradeable: Int,
+    phaseOneBound: Int,
+    phaseTwoTradeable: Int,
+    phaseTwoBound: Int,
+    phaseThreeTradeable: Int,
+    phaseThreeBound: Int,
+    phaseFourTradeable: Int,
+    phaseFourBound: Int,
 ) {
     ThreeGoldText(
         name = name,
-        phaseOneGold = phaseOneGold,
-        phaseTwoGold = phaseTwoGold,
-        phaseThreeGold = phaseThreeGold
+        isCompanionMode = isCompanionMode,
+        onCompanionModeClicked = onCompanionModeClicked,
+        phaseOneTradeable = phaseOneTradeable,
+        phaseOneBound = phaseOneBound,
+        phaseTwoTradeable = phaseTwoTradeable,
+        phaseTwoBound = phaseTwoBound,
+        phaseThreeTradeable = phaseThreeTradeable,
+        phaseThreeBound = phaseThreeBound
     )
     BaseGoldText(
         phase = Homework.PHASE_FOUR_NUM,
-        phaseGold = phaseFourGold
+        tradeableGold = phaseFourTradeable,
+        boundGold = phaseFourBound
     )
 }
 
@@ -228,7 +393,9 @@ fun ClearMoreCheckBox(
     clearCheck: Boolean,
     onClearClicked: (Boolean) -> Unit,
     moreCheck: Boolean,
-    onMoreClicked: (Boolean) -> Unit
+    onMoreClicked: (Boolean) -> Unit,
+    isBoundSeeMore: Boolean = true,
+    onBoundSeeMoreToggle: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -265,7 +432,11 @@ fun ClearMoreCheckBox(
                     checkmarkColor = Color.White
                 )
             )
-            Text(text = Homework.SEE_MORE)
+            Text(
+                text = if (isBoundSeeMore) "더보기(귀속)" else Homework.SEE_MORE,
+                modifier = Modifier.noRippleClickable { onBoundSeeMoreToggle() },
+                color = if (isBoundSeeMore) PurpleQual else Color.White
+            )
         }
     }
 }
