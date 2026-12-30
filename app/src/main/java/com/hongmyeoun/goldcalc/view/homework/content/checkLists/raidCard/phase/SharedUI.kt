@@ -33,6 +33,7 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.common.ImageReturn.goldImage
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
+import com.hongmyeoun.goldcalc.view.common.GoldImage
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Homework
 import com.hongmyeoun.goldcalc.ui.theme.GreenQual
@@ -92,31 +93,7 @@ fun BossCard(
     }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
-@Composable
-fun GoldImage(
-    gold: Int,
-    isBound: Boolean = false,
-    modifier: Modifier = Modifier.size(25.dp)
-) {
-    Box(modifier = modifier) {
-        GlideImage(
-            modifier = Modifier.fillMaxSize(),
-            model = goldImage(gold),
-            contentDescription = "골드"
-        )
-        if (isBound) {
-            GlideImage(
-                modifier = Modifier
-                    .size(20.dp)
-                    .align(Alignment.BottomStart)
-                    .offset(x = (-4).dp, y = 4.dp),
-                model = com.hongmyeoun.goldcalc.R.drawable.bounded,
-                contentDescription = "귀속 배지"
-            )
-        }
-    }
-}
+
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable

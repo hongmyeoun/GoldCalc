@@ -42,7 +42,7 @@ import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.navigation.Screen
 import com.hongmyeoun.goldcalc.ui.theme.GreenQual
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
-import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase.GoldImage
+import com.hongmyeoun.goldcalc.view.common.GoldImage
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
@@ -131,14 +131,15 @@ fun BottomBarTexts(
         Row(
             verticalAlignment = Alignment.Bottom
         ) {
+            // 변경 전: 기존에 설정되어 있던 주간 목표 골드 (유통 / 귀속)
             GoldText(
                 beforeOrAfter = Homework.BEFORE,
-                tradeableGold = character?.earnGold ?: 0,
-                boundGold = character?.boundEarnGold ?: 0
+                tradeableGold = character?.weeklyGold ?: 0,
+                boundGold = character?.boundWeeklyGold ?: 0
             )
             Spacer(modifier = Modifier.width(10.dp))
 
-            // 두 골드 줄(약 44.dp 높이)의 정중앙에 화살표 배치
+            // 화살표
             Box(
                 modifier = Modifier.height(44.dp),
                 contentAlignment = Alignment.Center
@@ -152,6 +153,7 @@ fun BottomBarTexts(
             }
             Spacer(modifier = Modifier.width(10.dp))
 
+            // 변경 후: 레이드 추가/취소 후 새롭게 계산된 주간 목표 골드 (유통 / 귀속)
             GoldText(
                 beforeOrAfter = Homework.AFTER,
                 tradeableGold = viewModel.afterTradeableGold,

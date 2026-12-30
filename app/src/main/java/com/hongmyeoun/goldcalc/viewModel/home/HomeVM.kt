@@ -21,7 +21,7 @@ import kotlin.math.absoluteValue
 @HiltViewModel
 class HomeVM @Inject constructor(
     val characterRepository: CharacterRepository,
-): ViewModel() {
+) : ViewModel() {
     private val _characters = MutableStateFlow<List<Character>>(emptyList())
     val characters: StateFlow<List<Character>> = _characters
 
@@ -45,6 +45,7 @@ class HomeVM @Inject constructor(
         }
     }
 
+    // 1. 유통 골드 (원정대 전체 합계)
     private val _totalWeeklyEarnGold = MutableStateFlow(0)
     val totalWeeklyEarnGold: StateFlow<Int> = _totalWeeklyEarnGold
 
@@ -54,23 +55,41 @@ class HomeVM @Inject constructor(
     private val _maxGold = MutableStateFlow(0)
     val maxGold: StateFlow<Int> = _maxGold
 
+    // 2. 귀속 골드 (원정대 전체 합계)
+    private val _totalWeeklyBoundEarnGold = MutableStateFlow(0)
+    val totalWeeklyBoundEarnGold: StateFlow<Int> = _totalWeeklyBoundEarnGold
+
+    private val _remainBoundGold = MutableStateFlow(0)
+    val remainBoundGold: StateFlow<Int> = _remainBoundGold
+
+    private val _maxBoundGold = MutableStateFlow(0)
+    val maxBoundGold: StateFlow<Int> = _maxBoundGold
+
     private fun getCharacters() {
         viewModelScope.launch(Dispatchers.IO) {
-            characterRepository.getAll().collect {
-                _characters.value = it
-                _totalWeeklyEarnGold.value = it.fastSumBy { character -> character.earnGold } + it.fastSumBy { character -> character.plusGold.toInt() } - it.fastSumBy { character -> character.minusGold.toInt() }
-                initProgressBar(it)
+            characterRepository.getAll().collect { list ->
+                _characters.value = list
+
+                val extraGold = list.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) - (it.minusGold.toIntOrNull() ?: 0) }
+                _totalWeeklyEarnGold.value = list.fastSumBy { it.earnGold } + extraGold
+                _totalWeeklyBoundEarnGold.value = list.fastSumBy { it.boundEarnGold }
+
+                initProgressBar(list, extraGold)
             }
         }
     }
 
-    private fun initProgressBar(characterList: List<Character>) {
+    private fun initProgressBar(characterList: List<Character>, extraGold: Int) {
+        // 유통 골드 목표 및 잔여 계산
         _maxGold.value = characterList.fastSumBy { it.weeklyGold }
         _remainGold.value = _maxGold.value - _totalWeeklyEarnGold.value
 
-        val extraGold = characterList.fastSumBy { character -> character.plusGold.toInt() } - characterList.fastSumBy { character -> character.minusGold.toInt() }
-        val totalGold = _maxGold.value + extraGold.absoluteValue
+        // 귀속 골드 목표 및 잔여 계산
+        _maxBoundGold.value = characterList.fastSumBy { it.boundWeeklyGold }
+        _remainBoundGold.value = _maxBoundGold.value - _totalWeeklyBoundEarnGold.value
 
+        // 진행률 프로그레스 바 (유통 골드 기준)
+        val totalGold = _maxGold.value + extraGold.absoluteValue
         _progressPercentage.value = if (_maxGold.value != 0) 1 - (_remainGold.value.toFloat() / totalGold) else 0.0f
     }
 
@@ -90,7 +109,7 @@ class HomeVM @Inject constructor(
                 text = SnackbarMessage.HW_INIT,
                 delay = 1500L
             )
-            clickPressedTime = 0L // 초기화 후 한번더 초기화 할때 오류가 안나게 하기 위해 초기화
+            clickPressedTime = 0L
         } else {
             doneSnackbar(
                 snackbarHostState = snackbarHostState,
@@ -106,6 +125,7 @@ class HomeVM @Inject constructor(
             val resetData = _characters.value.map {
                 it.copy(
                     earnGold = 0,
+                    boundEarnGold = 0, // 초기화 시 귀속 획득 골드도 0으로 리셋
                     raidPhaseInfo = RaidPhaseInfo()
                 )
             }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,12 +30,12 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
-import com.hongmyeoun.goldcalc.model.common.ImageReturn
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
 import com.hongmyeoun.goldcalc.model.lostArkApi.CharacterResourceMapper
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.navigation.Screen
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
+import com.hongmyeoun.goldcalc.view.common.GoldImage
 import com.hongmyeoun.goldcalc.view.common.profileTemplate.ItemLevelOrCombatPower
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
@@ -185,21 +186,43 @@ private fun ImgContentBottom(character: Character) {
                     noSpace = true
                 )
 
-                Row(
+                Column(
                     modifier = Modifier.align(Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.End
                 ) {
-                    GlideImage(
-                        modifier = Modifier.size(25.dp),
-                        model = ImageReturn.goldImage(character.weeklyGold),
-                        contentDescription = "골드"
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GoldImage(
+                            gold = character.weeklyGold,
+                            isBound = false,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = character.weeklyGold.formatWithCommas(),
+                            style = titleTextStyle(fontSize = 14.sp),
+                        )
+                    }
 
-                    Text(
-                        text = character.weeklyGold.formatWithCommas(),
-                        style = titleTextStyle(fontSize = 15.sp),
-                    )
+                    if (character.boundWeeklyGold > 0) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GoldImage(
+                                gold = character.boundWeeklyGold,
+                                isBound = true,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = character.boundWeeklyGold.formatWithCommas(),
+                                style = titleTextStyle(fontSize = 14.sp),
+                                color = com.hongmyeoun.goldcalc.ui.theme.PurpleQual
+                            )
+                        }
+                    }
                 }
             }
         }

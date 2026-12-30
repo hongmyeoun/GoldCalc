@@ -304,18 +304,53 @@ class HomeworkVM @Inject constructor(
             val eventT = if (eventRaid.eventCheck) eventRaid.event.tradeableGold else 0
             val eventB = if (eventRaid.eventCheck) eventRaid.event.boundGold else 0
 
-            calcETCGold()
-            val tradeableEarned = cathedralT + sercaT + belgardinT + eventT + etcGold
-            val boundEarned = cathedralB + sercaB + belgardinB + eventB
+            // 주간 목표 골드 (유통 / 귀속 분리)
+            val weeklyTradeable = cathedralT + sercaT + belgardinT + eventT
+            val weeklyBound = cathedralB + sercaB + belgardinB + eventB
+
+            // 현재 클리어한 관문 기준 획득 골드 재계산
+            val earnedCathedralT = when (updatedRaidInfo?.cathedralPhase) {
+                1 -> abyssDungeon.cathedral.onePhase.tradeableGold
+                2 -> abyssDungeon.cathedral.tradeableGold
+                else -> 0
+            }
+            val earnedCathedralB = when (updatedRaidInfo?.cathedralPhase) {
+                1 -> abyssDungeon.cathedral.onePhase.boundGold
+                2 -> abyssDungeon.cathedral.boundGold
+                else -> 0
+            }
+            val earnedSercaT = when (updatedRaidInfo?.sercaPhase) {
+                1 -> shadowRaid.serca.onePhase.tradeableGold
+                2 -> shadowRaid.serca.tradeableGold
+                else -> 0
+            }
+            val earnedSercaB = when (updatedRaidInfo?.sercaPhase) {
+                1 -> shadowRaid.serca.onePhase.boundGold
+                2 -> shadowRaid.serca.boundGold
+                else -> 0
+            }
+            val earnedBelgardinT = when (updatedRaidInfo?.belgardinPhase) {
+                1 -> shadowRaid.belgardin.onePhase.tradeableGold
+                2 -> shadowRaid.belgardin.tradeableGold
+                else -> 0
+            }
+            val earnedBelgardinB = when (updatedRaidInfo?.belgardinPhase) {
+                1 -> shadowRaid.belgardin.onePhase.boundGold
+                2 -> shadowRaid.belgardin.boundGold
+                else -> 0
+            }
+            val earnedEventT = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.tradeableGold else 0
+            val earnedEventB = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.boundGold else 0
 
             original.copy(
-                weeklyGold = totalGold,
+                weeklyGold = weeklyTradeable,
+                boundWeeklyGold = weeklyBound,
                 plusGold = plusGold.ifEmpty { "0" },
                 minusGold = minusGold.ifEmpty { "0" },
-                earnGold = tradeableEarned,
-                boundEarnGold = boundEarned,
-                checkList = updatedCheckList?: original.checkList,
-                raidPhaseInfo = updatedRaidInfo?: original.raidPhaseInfo
+                earnGold = earnedCathedralT + earnedSercaT + earnedBelgardinT + earnedEventT,
+                boundEarnGold = earnedCathedralB + earnedSercaB + earnedBelgardinB + earnedEventB,
+                checkList = updatedCheckList ?: original.checkList,
+                raidPhaseInfo = updatedRaidInfo ?: original.raidPhaseInfo
             )
         }
 

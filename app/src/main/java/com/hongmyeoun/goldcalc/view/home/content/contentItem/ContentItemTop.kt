@@ -31,20 +31,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import coil3.compose.AsyncImage
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.hongmyeoun.goldcalc.model.common.ImageReturn.goldImage
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
 import com.hongmyeoun.goldcalc.model.common.toPercentage
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Home
 import com.hongmyeoun.goldcalc.model.lostArkApi.CharacterResourceMapper
 import com.hongmyeoun.goldcalc.navigation.Screen
 import com.hongmyeoun.goldcalc.ui.theme.CharacterEmblemBG
+import com.hongmyeoun.goldcalc.view.common.GoldImage
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.viewModel.home.HomeContentVM
 
@@ -58,11 +56,11 @@ fun ContentItemTop(
     ) {
         ClassAndName(
             navController = navController,
-            modifier = Modifier.weight(2.5f),
+            modifier = Modifier.weight(1.75f), // 왼쪽 여백을 줄여 우측 공간 확보
             viewModel = viewModel
         )
         GoldProgress(
-            modifier = Modifier.weight(1.3f),
+            modifier = Modifier.weight(1.45f), // 6자리 / 6자리 숫자가 한 줄에 들어가도록 확장
             viewModel = viewModel
         )
     }
@@ -160,53 +158,65 @@ fun GoldProgress(
 }
 
 @Composable
-@OptIn(ExperimentalGlideComposeApi::class)
 private fun ProgressText(
     viewModel: HomeContentVM
 ) {
     val character by viewModel.character.collectAsState()
+    val totalTradeableEarned by viewModel.totalGold.collectAsState()
+    val totalBoundEarned by viewModel.totalBoundGold.collectAsState()
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End
+        horizontalAlignment = Alignment.End
     ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GlideImage(
-                    modifier = Modifier.size(25.dp),
-                    model = goldImage(character.weeklyGold),
-                    contentDescription = "골드"
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
-                    text = character.weeklyGold.formatWithCommas(),
-                    style = normalTextStyle(fontSize = 16.sp),
-                )
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GlideImage(
-                    modifier = Modifier.size(25.dp),
-                    model = goldImage(viewModel.totalGold.value),
-                    contentDescription = "골드"
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
-                    text = viewModel.totalGold.value.formatWithCommas(),
-                    style = normalTextStyle(fontSize = 16.sp),
-                )
-            }
+        // 유통 골드 줄
+        GoldProgressRow(
+            maxGold = character.weeklyGold,
+            earnedGold = totalTradeableEarned,
+            isBound = false,
+            textColor = Color.White
+        )
+
+        // 귀속 골드 줄
+        if (character.boundWeeklyGold > 0 || totalBoundEarned > 0) {
+            Spacer(modifier = Modifier.height(4.dp))
+            GoldProgressRow(
+                maxGold = character.boundWeeklyGold,
+                earnedGold = totalBoundEarned,
+                isBound = true,
+                textColor = Color(0xFFD1C4E9) // 어두운 배경에서도 선명하게 읽히는 연보라/화이트톤
+            )
         }
     }
 }
 
+@Composable
+private fun GoldProgressRow(
+    maxGold: Int,
+    earnedGold: Int,
+    isBound: Boolean,
+    textColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End // 아이콘과 숫자가 우측 끝에 나란히 붙도록 정렬
+    ) {
+        GoldImage(
+            gold = maxGold,
+            isBound = isBound,
+            modifier = Modifier.size(17.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "${earnedGold.formatWithCommas()} / ${maxGold.formatWithCommas()}",
+            style = normalTextStyle(fontSize = 13.sp),
+            color = textColor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
 
 @Composable
 fun ProgressBar(viewModel: HomeContentVM) {

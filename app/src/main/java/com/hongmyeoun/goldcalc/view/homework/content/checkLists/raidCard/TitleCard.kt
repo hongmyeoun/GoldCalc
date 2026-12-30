@@ -24,7 +24,7 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.common.ImageReturn
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
-import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase.GoldImage
+import com.hongmyeoun.goldcalc.view.common.GoldImage
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable

@@ -154,13 +154,13 @@ fun ProgressState(
             ) {
                 Text(
                     text = raidName,
-                    color = Color.Black,
+                    color = Color.White,
                     fontSize = 12.sp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "${viewModel.nowPhase}/${phase} 관문",
-                    color = Color.Black,
+                    color = Color.White,
                     fontSize = 12.sp
                 )
             }
@@ -174,12 +174,12 @@ fun ProgressState(
             ) {
                 Text(
                     text = raidName,
-                    style = titleTextStyle(color = Color.Black, fontSize = 15.sp)
+                    style = titleTextStyle(color = Color.White, fontSize = 15.sp)
                 )
 
                 Text(
                     text = "${viewModel.nowPhase}/${phase} 관문",
-                    style = titleTextStyle(color = Color.Black, fontSize = 13.sp)
+                    style = titleTextStyle(color = Color.White, fontSize = 13.sp)
                 )
             }
         }
