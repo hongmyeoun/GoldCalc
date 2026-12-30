@@ -58,27 +58,6 @@ class EquipmentDetail(private val equipments: List<Equipment>) {
                     characterEquipmentList.add(characterAccessory)
                 }
 
-                EquipmentConsts.ABILITY_STONE -> {
-                    val (eng1Op, eng1Lv) = getABStoneFirstEngraving(equipment)
-                    val (eng2Op, eng2Lv) = getABStoneSecondEngraving(equipment)
-                    val (eng3Op, eng3Lv) = getABStoneThirdEngraving(equipment)
-
-                    val abilityStone = AbilityStone(
-                        type = getEquipmentType(equipment),
-                        grade = getEquipmentGrade(equipment),
-                        name = getAccName(equipment),
-                        itemIcon = getItemIcon(equipment),
-                        hpBonus = getABStoneHPBonus(equipment),
-                        engraving1Lv = eng1Lv,
-                        engraving1Op = eng1Op,
-                        engraving2Lv = eng2Lv,
-                        engraving2Op = eng2Op,
-                        engraving3Lv = eng3Lv,
-                        engraving3Op = eng3Op,
-                    )
-                    characterEquipmentList.add(abilityStone)
-                }
-
                 EquipmentConsts.BRACELET -> {
                     val (basic, combat) = getBraceletEffect(equipment)
                     val bracelet = Bracelet(
@@ -353,101 +332,6 @@ class EquipmentDetail(private val equipments: List<Equipment>) {
         }
 
         return null
-    }
-
-    private fun getABStoneHPBonus(equipment: Equipment): String {
-        val tooltip = JsonParser.parseString(equipment.tooltip).asJsonObject
-
-        for (index in 5..6) {
-            val elementKey = Common.currentElementKey(index)
-
-            if (tooltip.has(elementKey)) {
-                val element = tooltip[elementKey]?.takeIf { it.isJsonObject }?.asJsonObject
-
-                if (element != null && Common.itemPartBox(element)) {
-                    val value = Common.safeGetAsJsonObject(element, TooltipStrings.MemberName.VALUE)
-
-                    val bonusText = value
-                        ?.get(TooltipStrings.MemberName.ELEMENT_000)?.asString ?: ""
-
-                    if (bonusText.contains(TooltipStrings.Contains.ABILITY_STONE_BONUS)) {
-                        return value?.get(TooltipStrings.MemberName.ELEMENT_001)?.asString ?: ""
-                    }
-                }
-            }
-        }
-
-        return ""
-    }
-
-    private fun getABStoneFirstEngraving(equipment: Equipment): Pair<String, Int?> {
-        val contentStr = abStoneEngravingContentSTR(equipment, TooltipStrings.MemberName.ELEMENT_000)
-
-        if (contentStr.isNotEmpty()) {
-            return testAbilityStone(contentStr)
-        }
-
-        return Pair("", null)
-    }
-
-    private fun getABStoneSecondEngraving(equipment: Equipment): Pair<String, Int?> {
-        val contentStr = abStoneEngravingContentSTR(equipment, TooltipStrings.MemberName.ELEMENT_001)
-
-        if (contentStr.isNotEmpty()) {
-            return testAbilityStone(contentStr)
-        }
-
-        return Pair("", null)
-    }
-
-    private fun getABStoneThirdEngraving(equipment: Equipment): Pair<String, Int?> {
-        val contentStr = abStoneEngravingContentSTR(equipment, TooltipStrings.MemberName.ELEMENT_002)
-
-        if (contentStr.isNotEmpty()) {
-            return testAbilityStone(contentStr)
-        }
-
-        return Pair("", null)
-    }
-
-    private fun abStoneEngravingContentSTR(equipment: Equipment, memberName: String): String {
-        val tooltip = JsonParser.parseString(equipment.tooltip).asJsonObject
-
-        for (index in 5..7) {
-            val elementKey = Common.currentElementKey(index)
-
-            if (tooltip.has(elementKey)) {
-                val element = tooltip[elementKey]?.takeIf { it.isJsonObject }?.asJsonObject
-
-                if (element != null && Common.indentStringGroup(element)) {
-                    val value = Common.safeGetAsJsonObject(element, TooltipStrings.MemberName.VALUE)
-                    val topStr = value?.let { Common.safeGetAsJsonObject(it, TooltipStrings.MemberName.ELEMENT_000) }
-                        ?.get(TooltipStrings.MemberName.TOP)?.asString ?: ""
-
-                    if (topStr.contains(TooltipStrings.Contains.ABILITY_STONE_ENGRAVING)) {
-                        return value?.let { Common.safeGetAsJsonObject(it, TooltipStrings.MemberName.ELEMENT_000) }
-                            ?.let { Common.safeGetAsJsonObject(it, TooltipStrings.MemberName.CONTENT) }
-                            ?.let { Common.safeGetAsJsonObject(it, memberName) }
-                            ?.get(TooltipStrings.MemberName.CONTENT)?.asString ?: ""
-                    }
-                }
-            }
-        }
-
-        return ""
-    }
-
-    private fun testAbilityStone(input: String): Pair<String, Int?> {
-        val option = input
-            .substringAfter(TooltipStrings.SubStringAfter.FONT_END_SPACE)
-            .substringBefore(TooltipStrings.SubStringBefore.SPACE_FONT_ELIXIR_COLOR_LEVEL)
-
-        val level = input
-            .substringAfter(TooltipStrings.SubStringAfter.FONT_START_ELIXIR_COLOR_LEVEL_DOT)
-            .substringBeforeLast(TooltipStrings.SubStringBefore.FONT_END)
-            .toIntOrNull()
-
-        return Pair(option, level)
     }
 
     private fun getBraceletEffect(equipment: Equipment): Pair<List<Pair<String, String>>, List<Pair<String, String>>> {

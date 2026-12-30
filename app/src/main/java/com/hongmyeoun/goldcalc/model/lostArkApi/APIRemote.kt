@@ -9,8 +9,6 @@ import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGrid
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridCoreAndGemsTooltips
 import com.hongmyeoun.goldcalc.model.profile.arkGrid.ArkGridDetail
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
-import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveDetail
-import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassiveNode
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravings
 import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravingsDetail
 import com.hongmyeoun.goldcalc.model.profile.equipment.CharacterItem
@@ -168,26 +166,6 @@ object APIRemote {
                     val arkPassive = response.body()
                     arkPassive?.let {
                         return@withContext it
-                    }
-                } else {
-                    null
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                null
-            }
-        }
-    }
-
-    suspend fun getCharArkPassiveNode(characterName: String): List<ArkPassiveNode>? {
-        return withContext(Dispatchers.IO) {
-            try {
-                val response = lostArkApiService.getCharacterArkPassive(characterName).execute()
-                if (response.isSuccessful) {
-                    val arkPassive = response.body()
-                    arkPassive?.let {
-                        val arkPassiveDetail = ArkPassiveDetail(arkPassive)
-                        return@withContext arkPassiveDetail.getArkPassiveDetail()
                     }
                 } else {
                     null

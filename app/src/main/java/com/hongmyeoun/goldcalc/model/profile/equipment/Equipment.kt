@@ -48,20 +48,6 @@ data class CharacterAccessory(
   val arkPassivePoint: String?
 ) : CharacterItem
 
-data class AbilityStone(
-  val type: String,
-  val grade: String,
-  val name: String,
-  val itemIcon: String,
-  val hpBonus: String,
-  val engraving1Lv: Int?,
-  val engraving1Op: String,
-  val engraving2Lv: Int?,
-  val engraving2Op: String,
-  val engraving3Lv: Int?,
-  val engraving3Op: String,
-) : CharacterItem
-
 data class Bracelet(
   val type: String,
   val grade: String,

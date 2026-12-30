@@ -27,17 +27,6 @@ fun Float.toPercentage(): String {
     return "${(this * 100).toInt()}%"
 }
 
-fun cleanTooltipHtml(htmlText: String): String {
-    return htmlText
-        .replace(Regex("(?i)<img[^>]*emoticon_sign_greenDot[^>]*>.*?</img>"), "• ")
-        .replace(Regex("(?i)<img[^>]*emoticon_sign_greenDot[^>]*>"), "• ")
-        .replace(Regex("(?i)<img[^>]*>.*?</img>"), "")
-        .replace(Regex("(?i)<img[^>]*>"), "")
-        .replace(Regex("(?i)</?FONT[^>]*?>"), "")
-        .replace(Regex("(?i)</?[a-zA-Z](?!FONT)[^>]*?>"), "")
-        .replace(Regex("(?i)<br\\s*/?>"), "\n")
-}
-
 fun htmlStyledText(htmlText: String): AnnotatedString {
     val cleanedHtml = htmlText
         .replace(Regex("(?i)<img[^>]*emoticon_sign_greenDot[^>]*>.*?</img>"), "• ")
@@ -80,11 +69,6 @@ fun htmlStyledText(htmlText: String): AnnotatedString {
     }
 
     return annotatedString
-}
-
-fun extractTextFromFontTag(tag: String): String {
-    val regex = Regex("<FONT[^>]*>(.*?)</FONT>")
-    return regex.find(tag)?.groupValues?.get(1) ?: ""
 }
 
 // 텍스트 정리 및 줄바꿈 처리 함수

@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts
-import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
 import com.hongmyeoun.goldcalc.model.profile.gem.Gem
 import com.hongmyeoun.goldcalc.ui.theme.AncientBG

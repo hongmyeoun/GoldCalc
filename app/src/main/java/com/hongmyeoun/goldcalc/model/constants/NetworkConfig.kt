@@ -43,7 +43,6 @@ class NetworkConfig {
         const val NO_ORB_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_slot_orb.png"
         const val NO_RELIC_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_slot16.png"
         const val NO_SEAL_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_slot17.png"
-        const val NO_ABILLITY_STONE_ICON = "https://cdn-lostark.game.onstove.com/2018/obt/assets/images/common/game/bg_equipment_slot12.png"
 
 
 

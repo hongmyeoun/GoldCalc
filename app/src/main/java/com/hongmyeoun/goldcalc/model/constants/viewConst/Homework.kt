@@ -19,14 +19,11 @@ object Homework {
 
     const val PHASE_ONE = "1관문"
     const val PHASE_TWO = "2관문"
-    const val PHASE_THREE = "3관문"
 
     const val PHASE_ONE_NUM = "①"
     const val PHASE_TWO_NUM = "②"
     const val PHASE_THREE_NUM = "③"
     const val PHASE_FOUR_NUM = "④"
-
-    const val TOTAL_GOLD = "합 : "
 
     const val CLEAR = "클리어"
     const val SEE_MORE = "더보기"

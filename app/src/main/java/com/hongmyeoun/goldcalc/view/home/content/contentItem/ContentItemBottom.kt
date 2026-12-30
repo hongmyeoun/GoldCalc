@@ -118,8 +118,6 @@ fun ProgressState(
     raidName: String,
     viewModel: GoldContentStateVM,
     isListView: Boolean,
-    noReward: Boolean = false,
-    rewardCheck: (Boolean) -> Unit = {},
     onClicked: (Int) -> Unit
 ) {
     val clear = viewModel.nowPhase / phase == 1
