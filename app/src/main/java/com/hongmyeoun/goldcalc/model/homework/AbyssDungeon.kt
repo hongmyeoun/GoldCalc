@@ -1,5 +1,8 @@
 package com.hongmyeoun.goldcalc.model.homework
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 
@@ -17,6 +20,7 @@ class Cathedral(character: Character?) {
     val name = Raid.Name.CATHEDRAL
     var isChecked = character?.checkList?.abyssDungeon?.get(0)?.isCheck ?: false
     private val isCompanionModeSaved = character?.checkList?.abyssDungeon?.get(0)?.isCompanionMode ?: true
+    var isGoldCheck by mutableStateOf(character?.checkList?.abyssDungeon?.get(0)?.isGoldCheck ?: false)
 
     private val getOnePhase = character?.checkList?.abyssDungeon?.get(0)?.phases?.get(0)
     private val getTwoPhase = character?.checkList?.abyssDungeon?.get(0)?.phases?.get(1)
@@ -45,9 +49,13 @@ class Cathedral(character: Character?) {
 
     val isCompanionMode get() = onePhase.isCompanionMode
 
-    val tradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
-    val boundGold get() = onePhase.boundGold + twoPhase.boundGold
-    val totalGold get() = onePhase.totalGold + twoPhase.totalGold
+    val rawTradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
+    val rawBoundGold get() = onePhase.boundGold + twoPhase.boundGold
+    val rawTotalGold get() = onePhase.totalGold + twoPhase.totalGold
+
+    val tradeableGold get() = if (isGoldCheck) rawTradeableGold else 0
+    val boundGold get() = if (isGoldCheck) rawBoundGold else 0
+    val totalGold get() = if (isGoldCheck) rawTotalGold else 0
 
     fun totalGold() {
         onePhase.recalculate()

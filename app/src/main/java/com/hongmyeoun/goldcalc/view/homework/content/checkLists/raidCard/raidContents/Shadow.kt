@@ -14,10 +14,12 @@ import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCar
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCheckBox
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCheckLists
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase.TwoPhase
+import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
+import com.hongmyeoun.goldcalc.viewModel.homework.EventRaidVM
 import com.hongmyeoun.goldcalc.viewModel.homework.ShadowRaidVM
 
 @Composable
-fun Shadow(viewModel: ShadowRaidVM) {
+fun Shadow(viewModel: ShadowRaidVM, adVM: AbyssDungeonVM, eventVM: EventRaidVM) {
     val serca = viewModel.serca
     val belgardin = viewModel.belgardin
 
@@ -40,14 +42,14 @@ fun Shadow(viewModel: ShadowRaidVM) {
             name = Raid.Name.SERCA,
             modifier = modifier,
             checked = viewModel.sercaCheck,
-            onCheckedChange = { viewModel.onSercaCheck() }
+            onCheckedChange = { viewModel.onSercaCheck(adVM, eventVM) }
         )
 
         RaidCheckBox(
             name = Raid.Name.BELGARDIN,
             modifier = modifier,
             checked = viewModel.belgardinCheck,
-            onCheckedChange = { viewModel.onBelgardinCheck() }
+            onCheckedChange = { viewModel.onBelgardinCheck(adVM, eventVM) }
         )
     }
 
@@ -70,6 +72,8 @@ fun Shadow(viewModel: ShadowRaidVM) {
                         serca.onCompanionModeToggle()
                         viewModel.sumGold()
                     },
+                    isGoldCheck = serca.isGoldCheck,
+                    onGoldCheckChanged = { viewModel.onSercaGoldCheckChanged(it, adVM, eventVM) },
 
                     phaseOneLevel = serca.onePhase.level,
                     phaseOneTradeable = serca.onePhase.tradeableGold,
@@ -79,10 +83,12 @@ fun Shadow(viewModel: ShadowRaidVM) {
                     phaseOneBoundSeeMore = serca.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
                         serca.onePhase.onLevelClicked()
+                        viewModel.onSercaPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
                         serca.onePhase.onClearCheckBoxClicked(it)
+                        viewModel.onSercaPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
@@ -102,10 +108,12 @@ fun Shadow(viewModel: ShadowRaidVM) {
                     phaseTwoBoundSeeMore = serca.twoPhase.isBoundSeeMore,
                     onTwoPhaseLevelClicked = {
                         serca.twoPhase.onLevelClicked()
+                        viewModel.onSercaPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onTwoPhaseClearCheckBoxChecked = {
                         serca.twoPhase.onClearCheckBoxClicked(it)
+                        viewModel.onSercaPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onTwoPhaseSeeMoreCheckBoxChecked = {
@@ -140,6 +148,8 @@ fun Shadow(viewModel: ShadowRaidVM) {
                         belgardin.onCompanionModeToggle()
                         viewModel.sumGold()
                     },
+                    isGoldCheck = belgardin.isGoldCheck,
+                    onGoldCheckChanged = { viewModel.onBelgardinGoldCheckChanged(it, adVM, eventVM) },
 
                     phaseOneLevel = belgardin.onePhase.level,
                     phaseOneTradeable = belgardin.onePhase.tradeableGold,
@@ -149,10 +159,12 @@ fun Shadow(viewModel: ShadowRaidVM) {
                     phaseOneBoundSeeMore = belgardin.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
                         belgardin.onePhase.onLevelClicked()
+                        viewModel.onBelgardinPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
                         belgardin.onePhase.onClearCheckBoxClicked(it)
+                        viewModel.onBelgardinPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
@@ -172,10 +184,12 @@ fun Shadow(viewModel: ShadowRaidVM) {
                     phaseTwoBoundSeeMore = belgardin.twoPhase.isBoundSeeMore,
                     onTwoPhaseLevelClicked = {
                         belgardin.twoPhase.onLevelClicked()
+                        viewModel.onBelgardinPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onTwoPhaseClearCheckBoxChecked = {
                         belgardin.twoPhase.onClearCheckBoxClicked(it)
+                        viewModel.onBelgardinPhaseChanged(adVM, eventVM)
                         viewModel.sumGold()
                     },
                     onTwoPhaseSeeMoreCheckBoxChecked = {
@@ -190,5 +204,4 @@ fun Shadow(viewModel: ShadowRaidVM) {
             }
         )
     }
-
 }

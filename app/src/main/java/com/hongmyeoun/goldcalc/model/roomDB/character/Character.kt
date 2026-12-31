@@ -83,6 +83,7 @@ data class RaidList(
     ),
     @ColumnInfo("isCheck") val isCheck: Boolean = true,
     @ColumnInfo("isCompanionMode") val isCompanionMode: Boolean = true,
+    @ColumnInfo("isGoldCheck") val isGoldCheck: Boolean = false,
 )
 
 data class Phase(

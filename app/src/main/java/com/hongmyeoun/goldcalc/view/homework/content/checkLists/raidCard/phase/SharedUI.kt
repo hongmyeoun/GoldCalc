@@ -1,5 +1,6 @@
 package com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -164,13 +165,35 @@ private fun TotalGoldText(
 private fun RaidNameText(
     name: String,
     isCompanionMode: Boolean = false,
-    onCompanionModeClicked: () -> Unit = {}
+    onCompanionModeClicked: () -> Unit = {},
+    isGoldCheck: Boolean = false,
+    onGoldCheckChanged: (Boolean) -> Unit = {}
 ) {
-    Text(
-        text = name,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Bold
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = name,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = "골드체크", fontSize = 12.sp, color = Color.White)
+            Checkbox(
+                checked = isGoldCheck,
+                onCheckedChange = { onGoldCheckChanged(it) },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = ImageBG,
+                    uncheckedColor = Color.White,
+                    checkmarkColor = Color.White
+                )
+            )
+        }
+    }
 
     OutlinedButton(
         onClick = { onCompanionModeClicked() },
@@ -189,19 +212,30 @@ private fun RaidNameText(
 private fun BaseGoldText(
     phase: String,
     tradeableGold: Int,
-    boundGold: Int
+    boundGold: Int,
+    isGoldCheck: Boolean = true
 ) {
+    val textStyle = if (!isGoldCheck) {
+        androidx.compose.ui.text.TextStyle(
+            color = Color.Red,
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+        )
+    } else {
+        androidx.compose.ui.text.TextStyle(color = Color.White)
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         if (tradeableGold > 0) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "$phase : ")
+                Text(text = "$phase : ", style = textStyle)
                 Text(
                     modifier = Modifier.weight(0.7f),
                     text = tradeableGold.formatWithCommas(),
-                    textAlign = TextAlign.End
+                    textAlign = TextAlign.End,
+                    style = textStyle
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 GoldImage(
@@ -216,11 +250,12 @@ private fun BaseGoldText(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = if (tradeableGold > 0) "$phase (귀속) : " else "$phase : ")
+                Text(text = if (tradeableGold > 0) "$phase (귀속) : " else "$phase : ", style = textStyle)
                 Text(
                     modifier = Modifier.weight(0.7f),
                     text = boundGold.formatWithCommas(),
-                    textAlign = TextAlign.End
+                    textAlign = TextAlign.End,
+                    style = textStyle
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 GoldImage(
@@ -235,11 +270,12 @@ private fun BaseGoldText(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "$phase : ")
+                Text(text = "$phase : ", style = textStyle)
                 Text(
                     modifier = Modifier.weight(0.7f),
                     text = "0",
-                    textAlign = TextAlign.End
+                    textAlign = TextAlign.End,
+                    style = textStyle
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 GoldImage(
@@ -252,24 +288,110 @@ private fun BaseGoldText(
     }
 }
 
+
+//@Composable
+//private fun BaseGoldText(
+//    phase: String,
+//    tradeableGold: Int,
+//    boundGold: Int,
+//    isGoldCheck: Boolean = true
+//) {
+//    val textStyle = if (!isGoldCheck) {
+//        androidx.compose.ui.text.TextStyle(
+//            color = Color.Red,
+//            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+//        )
+//    } else {
+//        androidx.compose.ui.text.TextStyle(color = Color.White)
+//    }
+//
+//    Column(modifier = Modifier.fillMaxWidth()) {
+//        if (tradeableGold > 0 || !isGoldCheck) {
+//            Row(
+//                modifier = Modifier.fillMaxWidth(),
+//                verticalAlignment = Alignment.CenterVertically
+//            ) {
+//                Text(text = "$phase : ", style = textStyle)
+//                Text(
+//                    modifier = Modifier.weight(0.7f),
+//                    text = tradeableGold.formatWithCommas(),
+//                    textAlign = TextAlign.End,
+//                    style = textStyle
+//                )
+//                Spacer(modifier = Modifier.width(4.dp))
+//                GoldImage(
+//                    gold = tradeableGold,
+//                    isBound = false,
+//                    modifier = Modifier.size(16.dp)
+//                )
+//            }
+//        }
+//        if (boundGold > 0) {
+//            Row(
+//                modifier = Modifier.fillMaxWidth(),
+//                verticalAlignment = Alignment.CenterVertically
+//            ) {
+//                Text(text = if (tradeableGold > 0) "$phase (귀속) : " else "$phase : ", style = textStyle)
+//                Text(
+//                    modifier = Modifier.weight(0.7f),
+//                    text = boundGold.formatWithCommas(),
+//                    textAlign = TextAlign.End,
+//                    style = textStyle
+//                )
+//                Spacer(modifier = Modifier.width(4.dp))
+//                GoldImage(
+//                    gold = boundGold,
+//                    isBound = true,
+//                    modifier = Modifier.size(16.dp)
+//                )
+//            }
+//        }
+//        if (tradeableGold == 0 && boundGold == 0 && isGoldCheck) {
+//            Row(
+//                modifier = Modifier.fillMaxWidth(),
+//                verticalAlignment = Alignment.CenterVertically
+//            ) {
+//                Text(text = "$phase : ", style = textStyle)
+//                Text(
+//                    modifier = Modifier.weight(0.7f),
+//                    text = "0",
+//                    textAlign = TextAlign.End,
+//                    style = textStyle
+//                )
+//                Spacer(modifier = Modifier.width(4.dp))
+//                GoldImage(
+//                    gold = 0,
+//                    isBound = false,
+//                    modifier = Modifier.size(16.dp)
+//                )
+//            }
+//        }
+//    }
+//}
+
 @Composable
 fun OneGoldText(
     name: String,
     isCompanionMode: Boolean = false,
     onCompanionModeClicked: () -> Unit = {},
+    isGoldCheck: Boolean = false,
+    onGoldCheckChanged: (Boolean) -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int
 ) {
     RaidNameText(
         name = name,
         isCompanionMode = isCompanionMode,
-        onCompanionModeClicked = onCompanionModeClicked
+        onCompanionModeClicked = onCompanionModeClicked,
+        isGoldCheck = isGoldCheck,
+        onGoldCheckChanged = onGoldCheckChanged
     )
 
     BaseGoldText(
         phase = Homework.PHASE_ONE_NUM,
         tradeableGold = phaseOneTradeable,
-        boundGold = phaseOneBound
+        boundGold = phaseOneBound,
+        isGoldCheck = isGoldCheck
     )
 }
 
@@ -278,6 +400,8 @@ fun TwoGoldText(
     name: String,
     isCompanionMode: Boolean = false,
     onCompanionModeClicked: () -> Unit = {},
+    isGoldCheck: Boolean = false,
+    onGoldCheckChanged: (Boolean) -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int,
     phaseTwoTradeable: Int,
@@ -286,18 +410,22 @@ fun TwoGoldText(
     RaidNameText(
         name = name,
         isCompanionMode = isCompanionMode,
-        onCompanionModeClicked = onCompanionModeClicked
+        onCompanionModeClicked = onCompanionModeClicked,
+        isGoldCheck = isGoldCheck,
+        onGoldCheckChanged = onGoldCheckChanged
     )
 
     BaseGoldText(
         phase = Homework.PHASE_ONE_NUM,
         tradeableGold = phaseOneTradeable,
-        boundGold = phaseOneBound
+        boundGold = phaseOneBound,
+        isGoldCheck = isGoldCheck
     )
     BaseGoldText(
         phase = Homework.PHASE_TWO_NUM,
         tradeableGold = phaseTwoTradeable,
-        boundGold = phaseTwoBound
+        boundGold = phaseTwoBound,
+        isGoldCheck = isGoldCheck
     )
 }
 
@@ -306,6 +434,8 @@ fun ThreeGoldText(
     name: String,
     isCompanionMode: Boolean = false,
     onCompanionModeClicked: () -> Unit = {},
+    isGoldCheck: Boolean = false,
+    onGoldCheckChanged: (Boolean) -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int,
     phaseTwoTradeable: Int,
@@ -317,6 +447,8 @@ fun ThreeGoldText(
         name = name,
         isCompanionMode = isCompanionMode,
         onCompanionModeClicked = onCompanionModeClicked,
+        isGoldCheck = isGoldCheck,
+        onGoldCheckChanged = onGoldCheckChanged,
         phaseOneTradeable = phaseOneTradeable,
         phaseOneBound = phaseOneBound,
         phaseTwoTradeable = phaseTwoTradeable,
@@ -325,7 +457,8 @@ fun ThreeGoldText(
     BaseGoldText(
         phase = Homework.PHASE_THREE_NUM,
         tradeableGold = phaseThreeTradeable,
-        boundGold = phaseThreeBound
+        boundGold = phaseThreeBound,
+        isGoldCheck = isGoldCheck
     )
 }
 
@@ -334,6 +467,8 @@ fun FourGoldText(
     name: String,
     isCompanionMode: Boolean = false,
     onCompanionModeClicked: () -> Unit = {},
+    isGoldCheck: Boolean = false,
+    onGoldCheckChanged: (Boolean) -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int,
     phaseTwoTradeable: Int,
@@ -347,6 +482,8 @@ fun FourGoldText(
         name = name,
         isCompanionMode = isCompanionMode,
         onCompanionModeClicked = onCompanionModeClicked,
+        isGoldCheck = isGoldCheck,
+        onGoldCheckChanged = onGoldCheckChanged,
         phaseOneTradeable = phaseOneTradeable,
         phaseOneBound = phaseOneBound,
         phaseTwoTradeable = phaseTwoTradeable,
@@ -357,7 +494,8 @@ fun FourGoldText(
     BaseGoldText(
         phase = Homework.PHASE_FOUR_NUM,
         tradeableGold = phaseFourTradeable,
-        boundGold = phaseFourBound
+        boundGold = phaseFourBound,
+        isGoldCheck = isGoldCheck
     )
 }
 

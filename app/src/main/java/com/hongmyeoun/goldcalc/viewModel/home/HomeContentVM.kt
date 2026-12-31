@@ -12,6 +12,7 @@ import com.hongmyeoun.goldcalc.model.homework.EventRaidModel
 import com.hongmyeoun.goldcalc.model.homework.ShadowRaidModel
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
+import com.hongmyeoun.goldcalc.model.roomDB.character.CheckList
 import com.hongmyeoun.goldcalc.model.roomDB.character.Phase
 import com.hongmyeoun.goldcalc.model.roomDB.character.RaidList
 import kotlinx.coroutines.Dispatchers
@@ -88,75 +89,60 @@ class HomeContentVM @Inject constructor(
         updateProgressPercentage()
     }
 
+    private fun normalizeCheckList(character: Character): Character {
+        val checkList = character.checkList
+
+        val abyssDungeon = if (checkList.abyssDungeon.isEmpty()) {
+            listOf(RaidList(name = Raid.Name.CATHEDRAL, phases = listOf(Phase(), Phase())))
+        } else {
+            checkList.abyssDungeon
+        }
+
+        val shadow = when {
+            checkList.shadow.isEmpty() -> {
+                listOf(
+                    RaidList(name = Raid.Name.SERCA, phases = listOf(Phase(), Phase())),
+                    RaidList(name = Raid.Name.BELGARDIN, phases = listOf(Phase(), Phase()))
+                )
+            }
+            checkList.shadow.size < 2 -> {
+                val list = checkList.shadow.toMutableList()
+                while (list.size < 2) {
+                    val name = if (list.isEmpty()) Raid.Name.SERCA else Raid.Name.BELGARDIN
+                    list.add(RaidList(name = name, phases = listOf(Phase(), Phase())))
+                }
+                list
+            }
+            else -> checkList.shadow
+        }
+
+        val event = if (checkList.event.isEmpty()) {
+            listOf(RaidList(name = Raid.Name.EVENT_RAID, phases = listOf(Phase())))
+        } else {
+            checkList.event
+        }
+
+        val newCheckList = CheckList(abyssDungeon = abyssDungeon, shadow = shadow, event = event)
+        if (newCheckList != checkList) {
+            val updatedChar = character.copy(checkList = newCheckList)
+            viewModelScope.launch(Dispatchers.IO) {
+                characterRepository.update(updatedChar)
+            }
+            return updatedChar
+        }
+        return character
+    }
+
     private fun getCharacter() {
         viewModelScope.launch(Dispatchers.IO) {
             characterRepository.getCharacterByName(charName).collect { character ->
-                character?.let { // 이걸 안하면 삭제시 없는 페이지에 없는 character(null)값이 들어와서 객체들을 불러오지 못해 튕김
-                    if (it.checkList.shadow.isEmpty()) {
-                        val serca = RaidList(
-                            name = Raid.Name.SERCA,
-                            phases = listOf(Phase(), Phase())
-                        )
-
-                        val update = it.checkList.shadow.toMutableList()
-                        update.add(serca)
-
-                        val updateCheckList = it.checkList.copy(shadow = update)
-                        val updateChar = it.copy(checkList = updateCheckList)
-
-                        characterRepository.update(updateChar)
-                        _character.value = updateChar
-                        getModel(updateChar)
-                    } else if (it.checkList.abyssDungeon.size < 3) {
-                        val cathedral = RaidList(
-                            name = Raid.Name.CATHEDRAL,
-                            phases = listOf(Phase(), Phase())
-                        )
-
-                        val update = it.checkList.abyssDungeon.toMutableList()
-                        update.add(cathedral)
-
-                        val updateCheckList = it.checkList.copy(abyssDungeon = update)
-                        val updateChar = it.copy(checkList = updateCheckList)
-
-                        characterRepository.update(updateChar)
-                        _character.value = updateChar
-                        getModel(updateChar)
-                    } else if (it.checkList.shadow.size < 2) {
-                        val belgardin = RaidList(
-                            name = Raid.Name.BELGARDIN,
-                            phases = listOf(Phase(), Phase())
-                        )
-
-                        val update = it.checkList.shadow.toMutableList()
-                        update.add(belgardin)
-
-                        val updateCheckList = it.checkList.copy(shadow = update)
-                        val updateChar = it.copy(checkList = updateCheckList)
-
-                        characterRepository.update(updateChar)
-                    } else {
-                        val newInfo = ensureRaidPhaseInfoUpdated(it)
-                        _character.value = newInfo
-                        getModel(newInfo)
-                    }
+                character?.let {
+                    val normalized = normalizeCheckList(it)
+                    _character.value = normalized
+                    getModel(normalized)
+                    initTG(normalized)
                 }
-                initTG(_character.value)
             }
-        }
-    }
-
-    private fun ensureRaidPhaseInfoUpdated(character: Character): Character {
-        val oldInfo = character.raidPhaseInfo
-        return if (oldInfo.eventPhase == 0 && oldInfo.eventTotalGold == 0) {
-            character.copy(
-                raidPhaseInfo = oldInfo.copy(
-                    eventPhase = 0,
-                    eventTotalGold = 0
-                )
-            )
-        } else {
-            character
         }
     }
 
@@ -179,43 +165,58 @@ class HomeContentVM @Inject constructor(
 
     fun initTG(character: Character) {
         val info = character.raidPhaseInfo
+        val serca = _sdModel.value.serca
+        val belgardin = _sdModel.value.belgardin
+        val cathedral = _abModel.value.cathedral
+        val event = _eventModel.value.event
 
-        _sercaTG.value = when (info.sercaPhase) {
-            1 -> _sdModel.value.serca.onePhase.tradeableGold
-            2 -> _sdModel.value.serca.tradeableGold
-            else -> 0
-        }
-        _sercaBG.value = when (info.sercaPhase) {
-            1 -> _sdModel.value.serca.onePhase.boundGold
-            2 -> _sdModel.value.serca.boundGold
-            else -> 0
-        }
+        _sercaTG.value = if (serca.isGoldCheck) {
+            when (info.sercaPhase) {
+                1 -> serca.onePhase.tradeableGold
+                2 -> serca.tradeableGold
+                else -> 0
+            }
+        } else 0
+        _sercaBG.value = if (serca.isGoldCheck) {
+            when (info.sercaPhase) {
+                1 -> serca.onePhase.boundGold
+                2 -> serca.boundGold
+                else -> 0
+            }
+        } else 0
 
-        _belgardinTG.value = when (info.belgardinPhase) {
-            1 -> _sdModel.value.belgardin.onePhase.tradeableGold
-            2 -> _sdModel.value.belgardin.tradeableGold
-            else -> 0
-        }
-        _belgardinBG.value = when (info.belgardinPhase) {
-            1 -> _sdModel.value.belgardin.onePhase.boundGold
-            2 -> _sdModel.value.belgardin.boundGold
-            else -> 0
-        }
+        _belgardinTG.value = if (belgardin.isGoldCheck) {
+            when (info.belgardinPhase) {
+                1 -> belgardin.onePhase.tradeableGold
+                2 -> belgardin.tradeableGold
+                else -> 0
+            }
+        } else 0
+        _belgardinBG.value = if (belgardin.isGoldCheck) {
+            when (info.belgardinPhase) {
+                1 -> belgardin.onePhase.boundGold
+                2 -> belgardin.boundGold
+                else -> 0
+            }
+        } else 0
 
-        _cathedralTG.value = when (info.cathedralPhase) {
-            1 -> _abModel.value.cathedral.onePhase.tradeableGold
-            2 -> _abModel.value.cathedral.tradeableGold
-            else -> 0
-        }
-        _cathedralBG.value = when (info.cathedralPhase) {
-            1 -> _abModel.value.cathedral.onePhase.boundGold
-            2 -> _abModel.value.cathedral.boundGold
-            else -> 0
-        }
+        _cathedralTG.value = if (cathedral.isGoldCheck) {
+            when (info.cathedralPhase) {
+                1 -> cathedral.onePhase.tradeableGold
+                2 -> cathedral.tradeableGold
+                else -> 0
+            }
+        } else 0
+        _cathedralBG.value = if (cathedral.isGoldCheck) {
+            when (info.cathedralPhase) {
+                1 -> cathedral.onePhase.boundGold
+                2 -> cathedral.boundGold
+                else -> 0
+            }
+        } else 0
 
-        _eventTG.value =
-            if (info.eventPhase == 1) _eventModel.value.event.onePhase.tradeableGold else 0
-        _eventBG.value = if (info.eventPhase == 1) _eventModel.value.event.onePhase.boundGold else 0
+        _eventTG.value = if (event.isGoldCheck && info.eventPhase == 1) event.onePhase.tradeableGold else 0
+        _eventBG.value = if (event.isGoldCheck && info.eventPhase == 1) event.onePhase.boundGold else 0
 
         _extraGold.value =
             (character.plusGold.toIntOrNull() ?: 0) - (character.minusGold.toIntOrNull() ?: 0)
@@ -248,16 +249,21 @@ class HomeContentVM @Inject constructor(
     }
 
     fun sercaGoldCalc(nowPhase: Int) {
-        _sercaTG.value = when (nowPhase) {
-            1 -> _sdModel.value.serca.onePhase.tradeableGold
-            2 -> _sdModel.value.serca.tradeableGold
-            else -> 0
-        }
-        _sercaBG.value = when (nowPhase) {
-            1 -> _sdModel.value.serca.onePhase.boundGold
-            2 -> _sdModel.value.serca.boundGold
-            else -> 0
-        }
+        val serca = _sdModel.value.serca
+        _sercaTG.value = if (serca.isGoldCheck) {
+            when (nowPhase) {
+                1 -> serca.onePhase.tradeableGold
+                2 -> serca.tradeableGold
+                else -> 0
+            }
+        } else 0
+        _sercaBG.value = if (serca.isGoldCheck) {
+            when (nowPhase) {
+                1 -> serca.onePhase.boundGold
+                2 -> serca.boundGold
+                else -> 0
+            }
+        } else 0
 
         calcTotalGold()
 
@@ -275,16 +281,21 @@ class HomeContentVM @Inject constructor(
     }
 
     fun belgardinGoldCalc(nowPhase: Int) {
-        _belgardinTG.value = when (nowPhase) {
-            1 -> _sdModel.value.belgardin.onePhase.tradeableGold
-            2 -> _sdModel.value.belgardin.tradeableGold
-            else -> 0
-        }
-        _belgardinBG.value = when (nowPhase) {
-            1 -> _sdModel.value.belgardin.onePhase.boundGold
-            2 -> _sdModel.value.belgardin.boundGold
-            else -> 0
-        }
+        val belgardin = _sdModel.value.belgardin
+        _belgardinTG.value = if (belgardin.isGoldCheck) {
+            when (nowPhase) {
+                1 -> belgardin.onePhase.tradeableGold
+                2 -> belgardin.tradeableGold
+                else -> 0
+            }
+        } else 0
+        _belgardinBG.value = if (belgardin.isGoldCheck) {
+            when (nowPhase) {
+                1 -> belgardin.onePhase.boundGold
+                2 -> belgardin.boundGold
+                else -> 0
+            }
+        } else 0
 
         calcTotalGold()
 
@@ -302,16 +313,21 @@ class HomeContentVM @Inject constructor(
     }
 
     fun cathedralGoldCalc(nowPhase: Int) {
-        _cathedralTG.value = when (nowPhase) {
-            1 -> _abModel.value.cathedral.onePhase.tradeableGold
-            2 -> _abModel.value.cathedral.tradeableGold
-            else -> 0
-        }
-        _cathedralBG.value = when (nowPhase) {
-            1 -> _abModel.value.cathedral.onePhase.boundGold
-            2 -> _abModel.value.cathedral.boundGold
-            else -> 0
-        }
+        val cathedral = _abModel.value.cathedral
+        _cathedralTG.value = if (cathedral.isGoldCheck) {
+            when (nowPhase) {
+                1 -> cathedral.onePhase.tradeableGold
+                2 -> cathedral.tradeableGold
+                else -> 0
+            }
+        } else 0
+        _cathedralBG.value = if (cathedral.isGoldCheck) {
+            when (nowPhase) {
+                1 -> cathedral.onePhase.boundGold
+                2 -> cathedral.boundGold
+                else -> 0
+            }
+        } else 0
 
         calcTotalGold()
 
@@ -329,8 +345,9 @@ class HomeContentVM @Inject constructor(
     }
 
     fun eventGoldCalc(nowPhase: Int) {
-        _eventTG.value = if (nowPhase == 1) _eventModel.value.event.onePhase.tradeableGold else 0
-        _eventBG.value = if (nowPhase == 1) _eventModel.value.event.onePhase.boundGold else 0
+        val event = _eventModel.value.event
+        _eventTG.value = if (event.isGoldCheck && nowPhase == 1) event.onePhase.tradeableGold else 0
+        _eventBG.value = if (event.isGoldCheck && nowPhase == 1) event.onePhase.boundGold else 0
 
         calcTotalGold()
 

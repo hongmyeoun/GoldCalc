@@ -28,8 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,15 +139,17 @@ private fun Script(adVM: AbyssDungeonVM) {
                         tradeableGold = cathedral.onePhase.tradeableGold,
                         boundGold = cathedral.onePhase.boundGold,
                         totalGold = cathedral.onePhase.totalGold,
-                        isCompanionMode = cathedral.isCompanionMode
+                        isCompanionMode = cathedral.isCompanionMode,
+                        isGoldCheck = cathedral.isGoldCheck
                     )
                     PhaseDetailRow(
                         phaseTitle = Homework.PHASE_TWO,
-                        level = cathedral.onePhase.level,
-                        tradeableGold = cathedral.onePhase.tradeableGold,
-                        boundGold = cathedral.onePhase.boundGold,
-                        totalGold = cathedral.onePhase.totalGold,
-                        isCompanionMode = cathedral.isCompanionMode
+                        level = cathedral.twoPhase.level,
+                        tradeableGold = cathedral.twoPhase.tradeableGold,
+                        boundGold = cathedral.twoPhase.boundGold,
+                        totalGold = cathedral.twoPhase.totalGold,
+                        isCompanionMode = cathedral.isCompanionMode,
+                        isGoldCheck = cathedral.isGoldCheck
                     )
                 }
             )
@@ -165,7 +169,7 @@ private fun Script(sdVM: ShadowRaidVM) {
 
         Row(
             modifier = Modifier.padding(if (sdVM.sercaCheck || sdVM.belgardinCheck) 16.dp else 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp) // 세르카와 벨가르딘 사이 여백 추가
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val serca = sdVM.serca
             PhaseInfo(
@@ -180,7 +184,8 @@ private fun Script(sdVM: ShadowRaidVM) {
                         tradeableGold = serca.onePhase.tradeableGold,
                         boundGold = serca.onePhase.boundGold,
                         totalGold = serca.onePhase.totalGold,
-                        isCompanionMode = serca.isCompanionMode
+                        isCompanionMode = serca.isCompanionMode,
+                        isGoldCheck = serca.isGoldCheck
                     )
                     PhaseDetailRow(
                         phaseTitle = Homework.PHASE_TWO,
@@ -188,7 +193,8 @@ private fun Script(sdVM: ShadowRaidVM) {
                         tradeableGold = serca.twoPhase.tradeableGold,
                         boundGold = serca.twoPhase.boundGold,
                         totalGold = serca.twoPhase.totalGold,
-                        isCompanionMode = serca.isCompanionMode
+                        isCompanionMode = serca.isCompanionMode,
+                        isGoldCheck = serca.isGoldCheck
                     )
                 }
             )
@@ -206,7 +212,8 @@ private fun Script(sdVM: ShadowRaidVM) {
                         tradeableGold = belgardin.onePhase.tradeableGold,
                         boundGold = belgardin.onePhase.boundGold,
                         totalGold = belgardin.onePhase.totalGold,
-                        isCompanionMode = belgardin.isCompanionMode
+                        isCompanionMode = belgardin.isCompanionMode,
+                        isGoldCheck = belgardin.isGoldCheck
                     )
                     PhaseDetailRow(
                         phaseTitle = Homework.PHASE_TWO,
@@ -214,7 +221,8 @@ private fun Script(sdVM: ShadowRaidVM) {
                         tradeableGold = belgardin.twoPhase.tradeableGold,
                         boundGold = belgardin.twoPhase.boundGold,
                         totalGold = belgardin.twoPhase.totalGold,
-                        isCompanionMode = belgardin.isCompanionMode
+                        isCompanionMode = belgardin.isCompanionMode,
+                        isGoldCheck = belgardin.isGoldCheck
                     )
                 }
             )
@@ -248,7 +256,8 @@ private fun Script(eventVM: EventRaidVM) {
                         tradeableGold = event.onePhase.tradeableGold,
                         boundGold = event.onePhase.boundGold,
                         totalGold = event.onePhase.totalGold,
-                        isCompanionMode = event.isCompanionMode
+                        isCompanionMode = event.isCompanionMode,
+                        isGoldCheck = event.isGoldCheck
                     )
                 }
             )
@@ -278,7 +287,6 @@ private fun PhaseInfo(
         }
     }
 }
-
 
 @Composable
 private fun Script(viewModel: HomeworkVM) {
@@ -359,7 +367,6 @@ private fun RaidTitle(title: String, totalGold: Int) {
     }
 }
 
-// 1. 관문별 가시성을 높인 전용 컴포저블 추가
 @Composable
 private fun PhaseDetailRow(
     phaseTitle: String,
@@ -367,10 +374,10 @@ private fun PhaseDetailRow(
     tradeableGold: Int,
     boundGold: Int,
     totalGold: Int,
-    isCompanionMode: Boolean
+    isCompanionMode: Boolean,
+    isGoldCheck: Boolean = true
 ) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        // 관문 + 난이도 소제목
         Text(
             text = "$phaseTitle $level",
             fontSize = 13.sp,
@@ -380,26 +387,48 @@ private fun PhaseDetailRow(
 
         when {
             totalGold == 0 -> {
-                GoldAmountLine(gold = 0, isBound = false)
+                GoldAmountLine(gold = 0, isBound = false, isGoldCheck = isGoldCheck)
             }
             isCompanionMode || (tradeableGold == 0 && boundGold > 0) -> {
-                GoldAmountLine(gold = totalGold, isBound = true)
+                GoldAmountLine(gold = totalGold, isBound = true, isGoldCheck = isGoldCheck)
             }
             boundGold == 0 -> {
-                GoldAmountLine(gold = tradeableGold, isBound = false)
+                GoldAmountLine(gold = tradeableGold, isBound = false, isGoldCheck = isGoldCheck)
             }
             else -> {
-                // 유통/귀속이 모두 있을 때는 각 줄에 명확히 분리 표기
-                GoldAmountLine(gold = tradeableGold, isBound = false)
+                GoldAmountLine(gold = tradeableGold, isBound = false, isGoldCheck = isGoldCheck)
                 Spacer(modifier = Modifier.height(2.dp))
-                GoldAmountLine(gold = boundGold, isBound = true)
+                GoldAmountLine(gold = boundGold, isBound = true, isGoldCheck = isGoldCheck)
             }
         }
     }
 }
 
 @Composable
-private fun GoldAmountLine(gold: Int, isBound: Boolean) {
+private fun GoldAmountLine(gold: Int, isBound: Boolean, isGoldCheck: Boolean = true) {
+    val textColor = if (!isGoldCheck) {
+        Color.Red
+    } else if (isBound) {
+        Color(0xFFFFD54F)
+    } else {
+        Color.White
+    }
+
+    val style = if (!isGoldCheck) {
+        TextStyle(
+            color = textColor,
+            textDecoration = TextDecoration.LineThrough,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+    } else {
+        TextStyle(
+            color = textColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+
     Row(
         modifier = Modifier.padding(start = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -412,31 +441,7 @@ private fun GoldAmountLine(gold: Int, isBound: Boolean) {
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = if (isBound) "${gold.formatWithCommas()} G (귀속)" else "${gold.formatWithCommas()} G",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (isBound) Color(0xFFFFD54F) else Color.White // 귀속 골드는 은은한 골드톤으로 시각적 구분
+            style = style
         )
-    }
-}
-
-
-
-private fun formatPhaseGold(
-    tradeableGold: Int,
-    boundGold: Int,
-    totalGold: Int,
-    isCompanionMode: Boolean
-): String {
-    return when {
-        totalGold == 0 -> "0 G"
-        isCompanionMode || (tradeableGold == 0 && boundGold > 0) -> {
-            "${totalGold.formatWithCommas()} G(귀속)"
-        }
-        boundGold == 0 -> {
-            "${tradeableGold.formatWithCommas()} G"
-        }
-        else -> {
-            "${tradeableGold.formatWithCommas()} G / ${boundGold.formatWithCommas()} G(귀속)"
-        }
     }
 }

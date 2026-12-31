@@ -15,9 +15,11 @@ import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidChe
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCheckLists
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase.TwoPhase
 import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
+import com.hongmyeoun.goldcalc.viewModel.homework.EventRaidVM
+import com.hongmyeoun.goldcalc.viewModel.homework.ShadowRaidVM
 
 @Composable
-fun AbyssDungeon(viewModel: AbyssDungeonVM) {
+fun AbyssDungeon(viewModel: AbyssDungeonVM, sdVM: ShadowRaidVM, eventVM: EventRaidVM) {
     val cathedral = viewModel.cathedral
 
     var cathedralRotated by remember { mutableStateOf(false) }
@@ -33,7 +35,7 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM) {
             name = Raid.Name.CATHEDRAL,
             modifier = modifier,
             checked = viewModel.cathedralCheck,
-            onCheckedChange = { viewModel.onCathedralCheck() }
+            onCheckedChange = { viewModel.onCathedralCheck(sdVM, eventVM) }
         )
     }
 
@@ -56,6 +58,8 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM) {
                         cathedral.onCompanionModeToggle()
                         viewModel.sumGold()
                     },
+                    isGoldCheck = cathedral.isGoldCheck,
+                    onGoldCheckChanged = { viewModel.onCathedralGoldCheckChanged(it, sdVM, eventVM) },
 
                     phaseOneLevel = cathedral.onePhase.level,
                     phaseOneTradeable = cathedral.onePhase.tradeableGold,
@@ -65,10 +69,12 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM) {
                     phaseOneBoundSeeMore = cathedral.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
                         cathedral.onePhase.onLevelClicked()
+                        viewModel.onPhaseChanged(sdVM, eventVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
                         cathedral.onePhase.onClearCheckBoxClicked(it)
+                        viewModel.onPhaseChanged(sdVM, eventVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {
@@ -88,10 +94,12 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM) {
                     phaseTwoBoundSeeMore = cathedral.twoPhase.isBoundSeeMore,
                     onTwoPhaseLevelClicked = {
                         cathedral.twoPhase.onLevelClicked()
+                        viewModel.onPhaseChanged(sdVM, eventVM)
                         viewModel.sumGold()
                     },
                     onTwoPhaseClearCheckBoxChecked = {
                         cathedral.twoPhase.onClearCheckBoxClicked(it)
+                        viewModel.onPhaseChanged(sdVM, eventVM)
                         viewModel.sumGold()
                     },
                     onTwoPhaseSeeMoreCheckBoxChecked = {

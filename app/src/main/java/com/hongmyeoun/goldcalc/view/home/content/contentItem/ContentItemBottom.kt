@@ -55,38 +55,41 @@ fun HomeworkProgress(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (character.checkList.event[0].phases[0].isClear) {
+        val eventPhases = character.checkList.event.getOrNull(0)?.phases
+        if (eventPhases?.getOrNull(0)?.isClear == true) {
             item {
                 val eventVM = remember { GoldContentStateVM(character.raidPhaseInfo.eventPhase) }
 
                 ProgressState(
                     enabled = viewModel.enabled,
-                    phase = viewModel.phaseCalc(character.checkList.event[0].phases),
+                    phase = viewModel.phaseCalc(eventPhases),
                     raidName = Raid.Name.EVENT_RAID,
                     viewModel = eventVM,
                     isListView = isListView
                 ) { viewModel.eventGoldCalc(it) }
             }
         }
-        if (character.checkList.shadow[1].phases[0].isClear) {
+        val belgardinPhases = character.checkList.shadow.getOrNull(1)?.phases
+        if (belgardinPhases?.getOrNull(0)?.isClear == true) {
             item {
                 val belgardinVM = remember { GoldContentStateVM(character.raidPhaseInfo.belgardinPhase) }
                 ProgressState(
                     enabled = viewModel.enabled,
-                    phase = viewModel.phaseCalc(character.checkList.shadow[1].phases),
+                    phase = viewModel.phaseCalc(belgardinPhases),
                     raidName = Raid.Name.BELGARDIN,
                     viewModel = belgardinVM,
                     isListView = isListView
                 ) { viewModel.belgardinGoldCalc(it) }}
         }
 
-        if (character.checkList.abyssDungeon[0].phases[0].isClear) {
+        val cathedralPhases = character.checkList.abyssDungeon.getOrNull(0)?.phases
+        if (cathedralPhases?.getOrNull(0)?.isClear == true) {
             item {
                 val cathedarlVM = remember { GoldContentStateVM(character.raidPhaseInfo.cathedralPhase)}
 
                 ProgressState(
                     enabled = viewModel.enabled,
-                    phase = viewModel.phaseCalc(character.checkList.abyssDungeon[2].phases),
+                    phase = viewModel.phaseCalc(cathedralPhases),
                     raidName = Raid.Name.CATHEDRAL,
                     viewModel = cathedarlVM,
                     isListView = isListView,
@@ -94,13 +97,14 @@ fun HomeworkProgress(
             }
         }
 
-        if (character.checkList.shadow[0].phases[0].isClear) {
+        val sercaPhases = character.checkList.shadow.getOrNull(0)?.phases
+        if (sercaPhases?.getOrNull(0)?.isClear == true) {
             item {
                 val shadowVM = remember { GoldContentStateVM(character.raidPhaseInfo.sercaPhase)}
 
                 ProgressState(
                     enabled = viewModel.enabled,
-                    phase = viewModel.phaseCalc(character.checkList.shadow[0].phases),
+                    phase = viewModel.phaseCalc(sercaPhases),
                     raidName = Raid.Name.SERCA,
                     viewModel = shadowVM,
                     isListView = isListView,

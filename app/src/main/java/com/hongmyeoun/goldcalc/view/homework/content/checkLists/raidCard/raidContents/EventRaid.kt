@@ -14,10 +14,12 @@ import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCar
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCheckBox
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.RaidCheckLists
 import com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase.OnePhase
+import com.hongmyeoun.goldcalc.viewModel.homework.AbyssDungeonVM
 import com.hongmyeoun.goldcalc.viewModel.homework.EventRaidVM
+import com.hongmyeoun.goldcalc.viewModel.homework.ShadowRaidVM
 
 @Composable
-fun Event(viewModel: EventRaidVM) {
+fun Event(viewModel: EventRaidVM, adVM: AbyssDungeonVM, sdVM: ShadowRaidVM) {
     var eventRotated by remember { mutableStateOf(false) }
     val eventRotaR by animateFloatAsState(
         targetValue = if (eventRotated) 180f else 0f,
@@ -30,7 +32,7 @@ fun Event(viewModel: EventRaidVM) {
             name = Raid.Name.EVENT_RAID,
             modifier = modifier,
             checked = viewModel.eventCheck,
-            onCheckedChange = { viewModel.onEventCheck() }
+            onCheckedChange = { viewModel.onEventCheck(adVM, sdVM) }
         )
     }
 
@@ -46,13 +48,15 @@ fun Event(viewModel: EventRaidVM) {
 
                     name = viewModel.event.name,
                     raidBossImg = R.drawable.logo_kazeroth,
-                    tradeableTotal = viewModel.event.onePhase.tradeableGold,
-                    boundTotal = viewModel.event.onePhase.boundGold,
+                    tradeableTotal = viewModel.event.tradeableGold,
+                    boundTotal = viewModel.event.boundGold,
                     isCompanionMode = viewModel.event.isCompanionMode,
                     onCompanionModeClicked = {
                         viewModel.event.onCompanionModeToggle()
                         viewModel.sumGold()
                     },
+                    isGoldCheck = viewModel.event.isGoldCheck,
+                    onGoldCheckChanged = { viewModel.onEventGoldCheckChanged(it, adVM, sdVM) },
 
                     phaseOneLevel = viewModel.event.onePhase.level,
                     phaseOneTradeable = viewModel.event.onePhase.tradeableGold,
@@ -62,10 +66,12 @@ fun Event(viewModel: EventRaidVM) {
                     phaseOneBoundSeeMore = viewModel.event.onePhase.isBoundSeeMore,
                     onOnePhaseLevelClicked = {
                         viewModel.event.onePhase.onLevelClicked()
+                        viewModel.onPhaseChanged(adVM, sdVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseClearCheckBoxChecked = {
                         viewModel.event.onePhase.onClearCheckBoxClicked(it)
+                        viewModel.onPhaseChanged(adVM, sdVM)
                         viewModel.sumGold()
                     },
                     onOnePhaseSeeMoreCheckBoxChecked = {

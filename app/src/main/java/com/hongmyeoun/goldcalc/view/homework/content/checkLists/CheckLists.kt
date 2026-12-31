@@ -38,7 +38,7 @@ fun CheckLists(
                         tradeableGold = sdVM.tradeableGold,
                         boundGold = sdVM.boundGold
                     ) {
-                        Shadow(viewModel = sdVM)
+                        Shadow(viewModel = sdVM, adVM = adVM, eventVM = eventVM)
                     }
                 }
 
@@ -48,7 +48,7 @@ fun CheckLists(
                         tradeableGold = adVM.tradeableGold,
                         boundGold = adVM.boundGold
                     ) {
-                        AbyssDungeon(viewModel = adVM)
+                        AbyssDungeon(viewModel = adVM, sdVM = sdVM, eventVM = eventVM)
                     }
                 }
 
@@ -57,14 +57,23 @@ fun CheckLists(
                         tradeableGold = eventVM.tradeableGold,
                         boundGold = eventVM.boundGold
                     ) {
-                        Event(viewModel = eventVM)
+                        Event(viewModel = eventVM, adVM = adVM, sdVM = sdVM)
                     }
                 }
 
                 3 -> {
                     ETCGold(
                         viewModel = viewModel,
-                        onDone = { viewModel.updateTotalGold(adVM.totalGold, sdVM.totalGold, eventVM.totalGold) },
+                        onDone = {
+                            viewModel.updateTotalGold(
+                                adTradeable = adVM.tradeableGold,
+                                adBound = adVM.boundGold,
+                                sdTradeable = sdVM.tradeableGold,
+                                sdBound = sdVM.boundGold,
+                                evTradeable = eventVM.tradeableGold,
+                                evBound = eventVM.boundGold
+                            )
+                        },
                     )
                 }
             }

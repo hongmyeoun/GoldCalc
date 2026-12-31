@@ -48,6 +48,36 @@ class HomeworkVM @Inject constructor(
     var plusGold by mutableStateOf("0")
     var minusGold by mutableStateOf("0")
 
+    var showGoldLimitAlert by mutableStateOf(false)
+    private var hasAlertShownInSession = false
+
+    fun dismissGoldLimitAlert() {
+        showGoldLimitAlert = false
+    }
+
+    fun canEnableNewGoldCheck(
+        adVM: AbyssDungeonVM,
+        sdVM: ShadowRaidVM,
+        eventVM: EventRaidVM,
+        excludingRaid: String
+    ): Boolean {
+        var count = 0
+        if (adVM.cathedralCheck && adVM.cathedral.isGoldCheck && excludingRaid != Raid.Name.CATHEDRAL) count++
+        if (sdVM.sercaCheck && sdVM.serca.isGoldCheck && excludingRaid != Raid.Name.SERCA) count++
+        if (sdVM.belgardinCheck && sdVM.belgardin.isGoldCheck && excludingRaid != Raid.Name.BELGARDIN) count++
+        if (eventVM.eventCheck && eventVM.event.isGoldCheck && excludingRaid != Raid.Name.EVENT_RAID) count++
+
+        if (count < 2) {
+            return true
+        } else {
+            if (!hasAlertShownInSession) {
+                showGoldLimitAlert = true
+                hasAlertShownInSession = true
+            }
+            return false
+        }
+    }
+
     var afterTradeableGold by mutableStateOf(0)
     var afterBoundGold by mutableStateOf(0)
 
@@ -222,7 +252,8 @@ class HomeworkVM @Inject constructor(
                             ),
                         ),
                         isCheck = abyssDungeon.cathedralCheck,
-                        isCompanionMode = abyssDungeon.cathedral.isCompanionMode
+                        isCompanionMode = abyssDungeon.cathedral.isCompanionMode,
+                        isGoldCheck = abyssDungeon.cathedral.isGoldCheck
                     ),
                 ),
                 shadow = listOf(
@@ -244,18 +275,19 @@ class HomeworkVM @Inject constructor(
                             )
                         ),
                         isCheck = shadowRaid.sercaCheck,
-                        isCompanionMode = shadowRaid.serca.isCompanionMode
+                        isCompanionMode = shadowRaid.serca.isCompanionMode,
+                        isGoldCheck = shadowRaid.serca.isGoldCheck
                     ),
                     originalCheckList.shadow[1].copy( // 벨가르딘
                         phases = listOf(
                             originalCheckList.shadow[1].phases[0].copy(
                                 // 1페
                                 difficulty = shadowRaid.belgardin.onePhase.level,
-                                isClear = if (shadowRaid.sercaCheck) shadowRaid.belgardin.onePhase.clearCheck else false,
-                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.belgardin.onePhase.seeMoreCheck else false,
+                                isClear = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.onePhase.clearCheck else false,
+                                mCheck = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.onePhase.seeMoreCheck else false,
                                 isBoundSeeMore = shadowRaid.belgardin.onePhase.isBoundSeeMore
                             ),
-                            originalCheckList.shadow[0].phases[1].copy(
+                            originalCheckList.shadow[1].phases[1].copy(
                                 // 2페
                                 difficulty = shadowRaid.belgardin.twoPhase.level,
                                 isClear = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.twoPhase.clearCheck else false,
@@ -264,7 +296,8 @@ class HomeworkVM @Inject constructor(
                             )
                         ),
                         isCheck = shadowRaid.belgardinCheck,
-                        isCompanionMode = shadowRaid.belgardin.isCompanionMode
+                        isCompanionMode = shadowRaid.belgardin.isCompanionMode,
+                        isGoldCheck = shadowRaid.belgardin.isGoldCheck
                     )
                 ),
                 event = listOf(
@@ -279,7 +312,8 @@ class HomeworkVM @Inject constructor(
                             )
                         ),
                         isCheck = eventRaid.eventCheck,
-                        isCompanionMode = eventRaid.event.isCompanionMode
+                        isCompanionMode = eventRaid.event.isCompanionMode,
+                        isGoldCheck = eventRaid.event.isGoldCheck
                     )
                 )
             )
@@ -295,52 +329,105 @@ class HomeworkVM @Inject constructor(
                 sercaTotalGold = if (!shadowRaid.sercaCheck) 0 else originalRaidInfo.sercaTotalGold,
             )
 
-            val cathedralT = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.tradeableGold else 0
-            val cathedralB = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.boundGold else 0
-            val sercaT = if (shadowRaid.sercaCheck) shadowRaid.serca.tradeableGold else 0
-            val sercaB = if (shadowRaid.sercaCheck) shadowRaid.serca.boundGold else 0
-            val belgardinT = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.tradeableGold else 0
-            val belgardinB = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.boundGold else 0
-            val eventT = if (eventRaid.eventCheck) eventRaid.event.tradeableGold else 0
-            val eventB = if (eventRaid.eventCheck) eventRaid.event.boundGold else 0
+            val cathedralT = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) abyssDungeon.cathedral.tradeableGold else 0
+            val cathedralB = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) abyssDungeon.cathedral.boundGold else 0
+            val sercaT = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.tradeableGold else 0
+            val sercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.boundGold else 0
+            val belgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.tradeableGold else 0
+            val belgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.boundGold else 0
+            val eventT = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.tradeableGold else 0
+            val eventB = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.boundGold else 0
 
             // 주간 목표 골드 (유통 / 귀속 분리)
             val weeklyTradeable = cathedralT + sercaT + belgardinT + eventT
             val weeklyBound = cathedralB + sercaB + belgardinB + eventB
 
-            // 현재 클리어한 관문 기준 획득 골드 재계산
-            val earnedCathedralT = when (updatedRaidInfo?.cathedralPhase) {
-                1 -> abyssDungeon.cathedral.onePhase.tradeableGold
-                2 -> abyssDungeon.cathedral.tradeableGold
-                else -> 0
-            }
-            val earnedCathedralB = when (updatedRaidInfo?.cathedralPhase) {
-                1 -> abyssDungeon.cathedral.onePhase.boundGold
-                2 -> abyssDungeon.cathedral.boundGold
-                else -> 0
-            }
-            val earnedSercaT = when (updatedRaidInfo?.sercaPhase) {
-                1 -> shadowRaid.serca.onePhase.tradeableGold
-                2 -> shadowRaid.serca.tradeableGold
-                else -> 0
-            }
-            val earnedSercaB = when (updatedRaidInfo?.sercaPhase) {
-                1 -> shadowRaid.serca.onePhase.boundGold
-                2 -> shadowRaid.serca.boundGold
-                else -> 0
-            }
-            val earnedBelgardinT = when (updatedRaidInfo?.belgardinPhase) {
-                1 -> shadowRaid.belgardin.onePhase.tradeableGold
-                2 -> shadowRaid.belgardin.tradeableGold
-                else -> 0
-            }
-            val earnedBelgardinB = when (updatedRaidInfo?.belgardinPhase) {
-                1 -> shadowRaid.belgardin.onePhase.boundGold
-                2 -> shadowRaid.belgardin.boundGold
-                else -> 0
-            }
-            val earnedEventT = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.tradeableGold else 0
-            val earnedEventB = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.boundGold else 0
+//            // 현재 클리어한 관문 기준 획득 골드 재계산
+//            val earnedCathedralT = when (updatedRaidInfo?.cathedralPhase) {
+//                1 -> abyssDungeon.cathedral.onePhase.tradeableGold
+//                2 -> abyssDungeon.cathedral.tradeableGold
+//                else -> 0
+//            }
+//            val earnedCathedralB = when (updatedRaidInfo?.cathedralPhase) {
+//                1 -> abyssDungeon.cathedral.onePhase.boundGold
+//                2 -> abyssDungeon.cathedral.boundGold
+//                else -> 0
+//            }
+//            val earnedSercaT = when (updatedRaidInfo?.sercaPhase) {
+//                1 -> shadowRaid.serca.onePhase.tradeableGold
+//                2 -> shadowRaid.serca.tradeableGold
+//                else -> 0
+//            }
+//            val earnedSercaB = when (updatedRaidInfo?.sercaPhase) {
+//                1 -> shadowRaid.serca.onePhase.boundGold
+//                2 -> shadowRaid.serca.boundGold
+//                else -> 0
+//            }
+//            val earnedBelgardinT = when (updatedRaidInfo?.belgardinPhase) {
+//                1 -> shadowRaid.belgardin.onePhase.tradeableGold
+//                2 -> shadowRaid.belgardin.tradeableGold
+//                else -> 0
+//            }
+//            val earnedBelgardinB = when (updatedRaidInfo?.belgardinPhase) {
+//                1 -> shadowRaid.belgardin.onePhase.boundGold
+//                2 -> shadowRaid.belgardin.boundGold
+//                else -> 0
+//            }
+//            val earnedEventT = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.tradeableGold else 0
+//            val earnedEventB = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.boundGold else 0
+
+            // 현재 클리어한 관문 기준 획득 골드 재계산 (isGoldCheck가 true일 때만 합산)
+            val earnedCathedralT = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) {
+                when (updatedRaidInfo?.cathedralPhase) {
+                    1 -> abyssDungeon.cathedral.onePhase.tradeableGold
+                    2 -> abyssDungeon.cathedral.tradeableGold
+                    else -> 0
+                }
+            } else 0
+            val earnedCathedralB = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) {
+                when (updatedRaidInfo?.cathedralPhase) {
+                    1 -> abyssDungeon.cathedral.onePhase.boundGold
+                    2 -> abyssDungeon.cathedral.boundGold
+                    else -> 0
+                }
+            } else 0
+
+            val earnedSercaT = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) {
+                when (updatedRaidInfo?.sercaPhase) {
+                    1 -> shadowRaid.serca.onePhase.tradeableGold
+                    2 -> shadowRaid.serca.tradeableGold
+                    else -> 0
+                }
+            } else 0
+            val earnedSercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) {
+                when (updatedRaidInfo?.sercaPhase) {
+                    1 -> shadowRaid.serca.onePhase.boundGold
+                    2 -> shadowRaid.serca.boundGold
+                    else -> 0
+                }
+            } else 0
+
+            val earnedBelgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) {
+                when (updatedRaidInfo?.belgardinPhase) {
+                    1 -> shadowRaid.belgardin.onePhase.tradeableGold
+                    2 -> shadowRaid.belgardin.tradeableGold
+                    else -> 0
+                }
+            } else 0
+            val earnedBelgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) {
+                when (updatedRaidInfo?.belgardinPhase) {
+                    1 -> shadowRaid.belgardin.onePhase.boundGold
+                    2 -> shadowRaid.belgardin.boundGold
+                    else -> 0
+                }
+            } else 0
+
+            val earnedEventT = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
+                eventRaid.event.onePhase.tradeableGold
+            } else 0
+            val earnedEventB = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
+                eventRaid.event.onePhase.boundGold
+            } else 0
 
             original.copy(
                 weeklyGold = weeklyTradeable,

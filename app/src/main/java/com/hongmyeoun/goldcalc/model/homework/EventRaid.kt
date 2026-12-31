@@ -1,5 +1,8 @@
 package com.hongmyeoun.goldcalc.model.homework
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 
@@ -17,6 +20,7 @@ class Event(character: Character?) {
     var name = Raid.Name.EVENT_RAID
     var isChecked = character?.checkList?.event?.get(0)?.isCheck ?: false
     private val isCompanionModeSaved = character?.checkList?.event?.get(0)?.isCompanionMode ?: true
+    var isGoldCheck by mutableStateOf(character?.checkList?.event?.get(0)?.isGoldCheck ?: false)
 
     private val getOnePhase = character?.checkList?.event?.get(0)?.phases?.get(0)
 
@@ -33,13 +37,17 @@ class Event(character: Character?) {
 
     val isCompanionMode get() = onePhase.isCompanionMode
 
-    val tradeableGold get() = onePhase.tradeableGold
-    val boundGold get() = onePhase.boundGold
-    var totalGold = onePhase.totalGold
+    val rawTradeableGold get() = onePhase.tradeableGold
+    val rawBoundGold get() = onePhase.boundGold
+    val rawTotalGold get() = onePhase.totalGold
+
+    val tradeableGold get() = if (isGoldCheck) rawTradeableGold else 0
+    val boundGold get() = if (isGoldCheck) rawBoundGold else 0
+    var totalGold = if (isGoldCheck) rawTotalGold else 0
 
     fun totalGold() {
         onePhase.recalculate()
-        totalGold = onePhase.totalGold
+        totalGold = if (isGoldCheck) onePhase.totalGold else 0
     }
 
     fun onCompanionModeToggle() {

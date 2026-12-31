@@ -1,5 +1,8 @@
 package com.hongmyeoun.goldcalc.model.homework
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 
@@ -19,6 +22,7 @@ class Serca(character: Character?) {
     val name = Raid.Name.SERCA
     val isChecked = character?.checkList?.shadow?.get(0)?.isCheck ?: false
     private val isCompanionModeSaved = character?.checkList?.shadow?.get(0)?.isCompanionMode ?: true
+    var isGoldCheck by mutableStateOf(character?.checkList?.shadow?.get(0)?.isGoldCheck ?: false)
 
     private val getOnePhase = character?.checkList?.shadow?.get(0)?.phases?.get(0)
     private val getTwoPhase = character?.checkList?.shadow?.get(0)?.phases?.get(1)
@@ -47,9 +51,13 @@ class Serca(character: Character?) {
 
     val isCompanionMode get() = onePhase.isCompanionMode
 
-    val tradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
-    val boundGold get() = onePhase.boundGold + twoPhase.boundGold
-    val totalGold get() = onePhase.totalGold + twoPhase.totalGold
+    val rawTradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
+    val rawBoundGold get() = onePhase.boundGold + twoPhase.boundGold
+    val rawTotalGold get() = onePhase.totalGold + twoPhase.totalGold
+
+    val tradeableGold get() = if (isGoldCheck) rawTradeableGold else 0
+    val boundGold get() = if (isGoldCheck) rawBoundGold else 0
+    val totalGold get() = if (isGoldCheck) rawTotalGold else 0
 
     fun totalGold() {
         onePhase.recalculate()
@@ -71,6 +79,7 @@ class Belgardin(character: Character?) {
     val name = Raid.Name.BELGARDIN
     val isChecked = character?.checkList?.shadow?.get(1)?.isCheck ?: false
     private val isCompanionModeSaved = character?.checkList?.shadow?.get(1)?.isCompanionMode ?: true
+    var isGoldCheck by mutableStateOf(character?.checkList?.shadow?.get(1)?.isGoldCheck ?: false)
 
     private val getOnePhase = character?.checkList?.shadow?.get(1)?.phases?.get(0)
     private val getTwoPhase = character?.checkList?.shadow?.get(1)?.phases?.get(1)
@@ -99,9 +108,13 @@ class Belgardin(character: Character?) {
 
     val isCompanionMode get() = onePhase.isCompanionMode
 
-    val tradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
-    val boundGold get() = onePhase.boundGold + twoPhase.boundGold
-    val totalGold get() = onePhase.totalGold + twoPhase.totalGold
+    val rawTradeableGold get() = onePhase.tradeableGold + twoPhase.tradeableGold
+    val rawBoundGold get() = onePhase.boundGold + twoPhase.boundGold
+    val rawTotalGold get() = onePhase.totalGold + twoPhase.totalGold
+
+    val tradeableGold get() = if (isGoldCheck) rawTradeableGold else 0
+    val boundGold get() = if (isGoldCheck) rawBoundGold else 0
+    val totalGold get() = if (isGoldCheck) rawTotalGold else 0
 
     fun totalGold() {
         onePhase.recalculate()
