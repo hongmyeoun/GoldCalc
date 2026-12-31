@@ -1,7 +1,9 @@
 package com.hongmyeoun.goldcalc.view.homework.content.checkLists.raidCard.phase
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,10 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -161,6 +167,7 @@ private fun TotalGoldText(
     }
 }
 
+// SharedUI.kt 의 RaidNameText 교체 코드
 @Composable
 private fun RaidNameText(
     name: String,
@@ -169,43 +176,74 @@ private fun RaidNameText(
     isGoldCheck: Boolean = false,
     onGoldCheckChanged: (Boolean) -> Unit = {}
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // 1줄: 레이드 이름 단독 표기 (겹침 원천 차단)
         Text(
             text = name,
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // 2줄: [동료/파티모드] 버튼과 [골드 수령] 토글 칩 나란히 배치
         Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "골드체크", fontSize = 12.sp, color = Color.White)
-            Checkbox(
-                checked = isGoldCheck,
-                onCheckedChange = { onGoldCheckChanged(it) },
-                colors = CheckboxDefaults.colors(
-                    checkedColor = ImageBG,
-                    uncheckedColor = Color.White,
-                    checkmarkColor = Color.White
+            OutlinedButton(
+                onClick = { onCompanionModeClicked() },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.height(32.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = if (isCompanionMode) PurpleQual else GreenQual
                 )
-            )
+            ) {
+                Text(
+                    text = if (isCompanionMode) "동료모드" else "파티모드",
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
+            }
+
+            // 골드체크 전용 칩 버튼
+            val activeGoldColor = Color(0xFFFFD54F)
+            OutlinedButton(
+                onClick = { onGoldCheckChanged(!isGoldCheck) },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.height(32.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (isGoldCheck) activeGoldColor else Color.Gray
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (isGoldCheck) activeGoldColor.copy(alpha = 0.15f) else Color.Transparent,
+                    contentColor = if (isGoldCheck) activeGoldColor else Color.Gray
+                )
+            ) {
+                Icon(
+                    imageVector = if (isGoldCheck) Icons.Default.CheckCircle else Icons.Outlined.CheckCircle,
+                    contentDescription = "골드 수령 여부",
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "골드",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
         }
     }
 
-    OutlinedButton(
-        onClick = { onCompanionModeClicked() },
-        modifier = Modifier.padding(vertical = 4.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = if (isCompanionMode) PurpleQual else GreenQual
-        )
-    ) {
-        Text(text = if (isCompanionMode) "동료모드" else "파티모드")
-    }
-
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 }
 
 @Composable

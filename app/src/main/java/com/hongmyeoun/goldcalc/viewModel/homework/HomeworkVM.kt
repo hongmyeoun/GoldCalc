@@ -65,7 +65,7 @@ class HomeworkVM @Inject constructor(
         if (adVM.cathedralCheck && adVM.cathedral.isGoldCheck && excludingRaid != Raid.Name.CATHEDRAL) count++
         if (sdVM.sercaCheck && sdVM.serca.isGoldCheck && excludingRaid != Raid.Name.SERCA) count++
         if (sdVM.belgardinCheck && sdVM.belgardin.isGoldCheck && excludingRaid != Raid.Name.BELGARDIN) count++
-        if (eventVM.eventCheck && eventVM.event.isGoldCheck && excludingRaid != Raid.Name.EVENT_RAID) count++
+        if (Raid.IS_EVENT_RAID_OPEN && eventVM.eventCheck && eventVM.event.isGoldCheck && excludingRaid != Raid.Name.EVENT_RAID) count++
 
         if (count < 2) {
             return true
@@ -335,8 +335,8 @@ class HomeworkVM @Inject constructor(
             val sercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.boundGold else 0
             val belgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.tradeableGold else 0
             val belgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.boundGold else 0
-            val eventT = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.tradeableGold else 0
-            val eventB = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.boundGold else 0
+            val eventT = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.tradeableGold else 0
+            val eventB = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.boundGold else 0
 
             // 주간 목표 골드 (유통 / 귀속 분리)
             val weeklyTradeable = cathedralT + sercaT + belgardinT + eventT
@@ -422,10 +422,10 @@ class HomeworkVM @Inject constructor(
                 }
             } else 0
 
-            val earnedEventT = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
+            val earnedEventT = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
                 eventRaid.event.onePhase.tradeableGold
             } else 0
-            val earnedEventB = if (eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
+            val earnedEventB = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
                 eventRaid.event.onePhase.boundGold
             } else 0
 

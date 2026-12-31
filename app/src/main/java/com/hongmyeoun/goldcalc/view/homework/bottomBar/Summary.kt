@@ -89,7 +89,7 @@ fun Summary(
                     Script(sdVM)
                 }
 
-                if (eventVM.eventCheck) {
+                if (Raid.IS_EVENT_RAID_OPEN && eventVM.eventCheck) {
                     Script(eventVM)
                 }
 

@@ -14,7 +14,7 @@ class Raid {
 
         const val ETC = "기타"
 
-        val RAID_LIST = listOf(SHADOW, ABYSS_DUNGEON, EVENT, ETC)
+        val RAID_LIST = if (IS_EVENT_RAID_OPEN) listOf(SHADOW, ABYSS_DUNGEON, EVENT, ETC) else listOf(SHADOW, ABYSS_DUNGEON, ETC)
     }
 
     object Difficulty {
@@ -24,5 +24,9 @@ class Raid {
         const val KR_HARD = "하드"
         const val KR_NIGHTMARE = "나이트메어"
         const val KR_MASTER = "마스터"
+    }
+
+    companion object {
+        const val IS_EVENT_RAID_OPEN = false
     }
 }

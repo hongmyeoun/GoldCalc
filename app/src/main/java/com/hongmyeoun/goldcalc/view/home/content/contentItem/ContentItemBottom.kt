@@ -55,7 +55,7 @@ fun HomeworkProgress(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        val eventPhases = character.checkList.event.getOrNull(0)?.phases
+        val eventPhases = if (Raid.IS_EVENT_RAID_OPEN) character.checkList.event.getOrNull(0)?.phases else null
         if (eventPhases?.getOrNull(0)?.isClear == true) {
             item {
                 val eventVM = remember { GoldContentStateVM(character.raidPhaseInfo.eventPhase) }
