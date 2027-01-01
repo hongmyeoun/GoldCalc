@@ -107,7 +107,11 @@ data class EtcSetting(
     val lifeDays: Int = 0,
     val customEnergyStr: String = "",
     val salesMode: String = "직접",
-    val selectedRecipeName: String? = null
+    val selectedRecipeName: String? = null,
+    val isPlusGoldCleared: Boolean = false,
+    val isMinusGoldCleared: Boolean = false,
+    val isBoundPlusGoldCleared: Boolean = false,
+    val isBoundMinusGoldCleared: Boolean = false
 )
 
 

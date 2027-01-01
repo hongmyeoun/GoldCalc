@@ -37,12 +37,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
+import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.home.GoldContentStateVM
 import com.hongmyeoun.goldcalc.viewModel.home.HomeContentVM
+
+data class ExtraGoldCardItem(
+    val title: String,
+    val amountStr: String,
+    val isPositive: Boolean,
+    val isCleared: Boolean,
+    val onClick: () -> Unit
+)
 
 @Composable
 fun HomeworkProgress(
@@ -64,6 +73,26 @@ fun HomeworkProgress(
 
     val raidCount = listOf(hasEvent, hasBelgardin, hasCathedral, hasSerca).count { it }
     val hasGuardian = character.etcSetting.guardianStage > 0 && character.etcSetting.isGuardianCheck
+
+    val plus = character.plusGold.toIntOrNull() ?: 0
+    val minus = character.minusGold.toIntOrNull() ?: 0
+    val boundPlus = character.boundPlusGold.toIntOrNull() ?: 0
+    val boundMinus = character.boundMinusGold.toIntOrNull() ?: 0
+
+    val extraItems = mutableListOf<ExtraGoldCardItem>()
+    if (plus > 0) {
+        extraItems.add(ExtraGoldCardItem("유통 추가 골드", "+${plus.formatWithCommas()}G", true, character.etcSetting.isPlusGoldCleared) { viewModel.onPlusGoldToggle() })
+    }
+    if (minus > 0) {
+        extraItems.add(ExtraGoldCardItem("유통 사용 골드", "-${minus.formatWithCommas()}G", false, character.etcSetting.isMinusGoldCleared) { viewModel.onMinusGoldToggle() })
+    }
+    if (boundPlus > 0) {
+        extraItems.add(ExtraGoldCardItem("귀속 추가 골드", "+${boundPlus.formatWithCommas()}G", true, character.etcSetting.isBoundPlusGoldCleared) { viewModel.onBoundPlusGoldToggle() })
+    }
+    if (boundMinus > 0) {
+        extraItems.add(ExtraGoldCardItem("귀속 사용 골드", "-${boundMinus.formatWithCommas()}G", false, character.etcSetting.isBoundMinusGoldCleared) { viewModel.onBoundMinusGoldToggle() })
+    }
+    val hasExtra = extraItems.isNotEmpty()
 
     Column(
         modifier = Modifier
@@ -152,6 +181,98 @@ fun HomeworkProgress(
                 isCleared = isCleared
             ) {
                 viewModel.onGuardianFrontierClick()
+            }
+        }
+
+        if (hasExtra) {
+            if (raidCount > 0 || hasGuardian) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Divider(color = Color.White.copy(alpha = 0.12f), thickness = 1.dp)
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                extraItems.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowItems.forEach { item ->
+                            ExtraGoldToggleCard(
+                                modifier = Modifier.weight(1f),
+                                enabled = viewModel.enabled,
+                                item = item
+                            )
+                        }
+                        if (rowItems.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExtraGoldToggleCard(
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    item: ExtraGoldCardItem
+) {
+    val activeGoldColor = Color(0xFFFFD54F)
+    val amountColor = if (item.isPositive) activeGoldColor else Color(0xFFFF6B6B)
+    val backgroundColor = if (item.isCleared) activeGoldColor.copy(alpha = 0.2f) else Color(0xFF252A34)
+    val borderColor = if (item.isCleared) activeGoldColor else Color.Gray.copy(alpha = 0.4f)
+    val textColor = if (item.isCleared) activeGoldColor else Color.LightGray
+
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled) { item.onClick() },
+        shape = RoundedCornerShape(8.dp),
+        color = backgroundColor,
+        border = BorderStroke(1.dp, borderColor)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = item.title,
+                    fontSize = 12.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = item.amountStr,
+                    fontSize = 13.sp,
+                    color = amountColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = if (item.isCleared) activeGoldColor.copy(alpha = 0.3f) else Color(0xFF1A1D24),
+                border = BorderStroke(1.dp, if (item.isCleared) activeGoldColor else Color.Gray.copy(alpha = 0.3f))
+            ) {
+                Text(
+                    text = if (item.isCleared) "완료" else "미완료",
+                    fontSize = 11.sp,
+                    color = textColor,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             }
         }
     }

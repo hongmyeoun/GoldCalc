@@ -462,8 +462,20 @@ class HomeworkVM @Inject constructor(
         val isCleared = if (!isGuardActive) false else originalCharacter.etcSetting.isGuardianCleared
         val guardianEarnedVal = if (isCleared) guardianGoldVal else 0
 
-        val tradeableExtra = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
-        val boundExtra = (boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)
+        val pVal = plusGold.toIntOrNull() ?: 0
+        val mVal = minusGold.toIntOrNull() ?: 0
+        val bpVal = boundPlusGold.toIntOrNull() ?: 0
+        val bmVal = boundMinusGold.toIntOrNull() ?: 0
+
+        val oldEtc = originalCharacter.etcSetting
+        val isPlusCleared = if (pVal == 0) false else oldEtc.isPlusGoldCleared
+        val isMinusCleared = if (mVal == 0) false else oldEtc.isMinusGoldCleared
+        val isBoundPlusCleared = if (bpVal == 0) false else oldEtc.isBoundPlusGoldCleared
+        val isBoundMinusCleared = if (bmVal == 0) false else oldEtc.isBoundMinusGoldCleared
+
+        val extraEarn = (if (isPlusCleared) pVal else 0) - (if (isMinusCleared) mVal else 0)
+        val boundExtraEarn = (if (isBoundPlusCleared) bpVal else 0) - (if (isBoundMinusCleared) bmVal else 0)
+
         val updatedCharacter = originalCharacter.copy(
             weeklyGold = weeklyTradeable + guardianGoldVal,
             boundWeeklyGold = weeklyBound,
@@ -471,11 +483,11 @@ class HomeworkVM @Inject constructor(
             minusGold = minusGold.ifEmpty { "0" },
             boundPlusGold = boundPlusGold.ifEmpty { "0" },
             boundMinusGold = boundMinusGold.ifEmpty { "0" },
-            earnGold = earnedRaidTradeable + guardianEarnedVal + tradeableExtra,
-            boundEarnGold = earnedRaidBound + boundExtra,
+            earnGold = earnedRaidTradeable + guardianEarnedVal + extraEarn,
+            boundEarnGold = earnedRaidBound + boundExtraEarn,
             checkList = updatedCheckList,
             raidPhaseInfo = updatedRaidInfo,
-            etcSetting = EtcSetting(
+            etcSetting = originalCharacter.etcSetting.copy(
                 guardianStage = guardianStage,
                 isGuardianCheck = isGuardActive,
                 isGuardianCleared = isCleared,
@@ -485,7 +497,11 @@ class HomeworkVM @Inject constructor(
                 lifeDays = lifeDays,
                 customEnergyStr = customEnergyStr,
                 salesMode = salesMode,
-                selectedRecipeName = selectedRecipeName
+                selectedRecipeName = selectedRecipeName,
+                isPlusGoldCleared = isPlusCleared,
+                isMinusGoldCleared = isMinusCleared,
+                isBoundPlusGoldCleared = isBoundPlusCleared,
+                isBoundMinusGoldCleared = isBoundMinusCleared
             )
         )
 

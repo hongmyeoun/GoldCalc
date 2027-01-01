@@ -96,13 +96,25 @@ class HomeContentVM @Inject constructor(
         val char = _character.value
         val guardianEarned = if (char.etcSetting.isGuardianCleared) getGuardianGold(char) else 0
 
-        _extraGold.value = (char.plusGold.toIntOrNull() ?: 0) - (char.minusGold.toIntOrNull() ?: 0)
-        _totalGold.value = raidTradeable + guardianEarned + _extraGold.value
+        val pVal = char.plusGold.toIntOrNull() ?: 0
+        val mVal = char.minusGold.toIntOrNull() ?: 0
+        val pEarn = if (char.etcSetting.isPlusGoldCleared) pVal else 0
+        val mEarn = if (char.etcSetting.isMinusGoldCleared) mVal else 0
+        val activeExtra = pEarn - mEarn
+        _extraGold.value = activeExtra
 
-        val boundExtra = (char.boundPlusGold.toIntOrNull() ?: 0) - (char.boundMinusGold.toIntOrNull() ?: 0)
-        _totalBoundGold.value = char.boundEarnGold + boundExtra
+        _totalGold.value = raidTradeable + guardianEarned + activeExtra
+
+        val bpVal = char.boundPlusGold.toIntOrNull() ?: 0
+        val bmVal = char.boundMinusGold.toIntOrNull() ?: 0
+        val bpEarn = if (char.etcSetting.isBoundPlusGoldCleared) bpVal else 0
+        val bmEarn = if (char.etcSetting.isBoundMinusGoldCleared) bmVal else 0
+        val activeBoundExtra = bpEarn - bmEarn
+        val raidBoundSum = _cathedralBG.value + _sercaBG.value + _belgardinBG.value + _eventBG.value
+        _totalBoundGold.value = raidBoundSum + activeBoundExtra
 
         _remainGold.value = _maxGold.value - _totalGold.value
+        _totalGoldPercentage.value = _maxGold.value + _extraGold.value.absoluteValue
         updateProgressPercentage()
     }
 
@@ -235,14 +247,23 @@ class HomeContentVM @Inject constructor(
         _eventTG.value = if (event.isGoldCheck && info.eventPhase == 1) event.onePhase.tradeableGold else 0
         _eventBG.value = if (event.isGoldCheck && info.eventPhase == 1) event.onePhase.boundGold else 0
 
-        _extraGold.value =
-            (character.plusGold.toIntOrNull() ?: 0) - (character.minusGold.toIntOrNull() ?: 0)
+        val pVal = character.plusGold.toIntOrNull() ?: 0
+        val mVal = character.minusGold.toIntOrNull() ?: 0
+        val pEarn = if (character.etcSetting.isPlusGoldCleared) pVal else 0
+        val mEarn = if (character.etcSetting.isMinusGoldCleared) mVal else 0
+        val activeExtra = pEarn - mEarn
+        _extraGold.value = activeExtra
 
         val guardianEarned = if (character.etcSetting.isGuardianCleared) getGuardianGold(character) else 0
-        _totalGold.value = calcRaidTradeableSum() + guardianEarned + _extraGold.value
+        _totalGold.value = calcRaidTradeableSum() + guardianEarned + activeExtra
 
-        val boundExtra = (character.boundPlusGold.toIntOrNull() ?: 0) - (character.boundMinusGold.toIntOrNull() ?: 0)
-        _totalBoundGold.value = character.boundEarnGold + boundExtra
+        val bpVal = character.boundPlusGold.toIntOrNull() ?: 0
+        val bmVal = character.boundMinusGold.toIntOrNull() ?: 0
+        val bpEarn = if (character.etcSetting.isBoundPlusGoldCleared) bpVal else 0
+        val bmEarn = if (character.etcSetting.isBoundMinusGoldCleared) bmVal else 0
+        val activeBoundExtra = bpEarn - bmEarn
+        val raidBoundSum = _cathedralBG.value + _sercaBG.value + _belgardinBG.value + _eventBG.value
+        _totalBoundGold.value = raidBoundSum + activeBoundExtra
 
         _maxGold.value = character.weeklyGold
         _remainGold.value = _maxGold.value - _totalGold.value
@@ -419,6 +440,112 @@ class HomeContentVM @Inject constructor(
                 )
             )
             characterRepository.update(update)
+        }
+    }
+
+    fun onPlusGoldToggle() {
+        val char = _character.value
+        val pVal = char.plusGold.toIntOrNull() ?: 0
+        if (pVal <= 0) return
+        val newCleared = !char.etcSetting.isPlusGoldCleared
+        val newEtc = char.etcSetting.copy(isPlusGoldCleared = newCleared)
+
+        val guardianEarned = if (char.etcSetting.isGuardianCleared) getGuardianGold(char) else 0
+        val raidTradeable = calcRaidTradeableSum()
+        val mVal = char.minusGold.toIntOrNull() ?: 0
+        val mEarn = if (char.etcSetting.isMinusGoldCleared) mVal else 0
+        val pEarn = if (newCleared) pVal else 0
+        val activeExtra = pEarn - mEarn
+
+        val updatedEarnGold = raidTradeable + guardianEarned + activeExtra
+
+        val updatedChar = char.copy(
+            etcSetting = newEtc,
+            earnGold = updatedEarnGold
+        )
+        _character.value = updatedChar
+        calcTotalGold()
+        viewModelScope.launch(Dispatchers.IO) {
+            characterRepository.update(updatedChar)
+        }
+    }
+
+    fun onMinusGoldToggle() {
+        val char = _character.value
+        val mVal = char.minusGold.toIntOrNull() ?: 0
+        if (mVal <= 0) return
+        val newCleared = !char.etcSetting.isMinusGoldCleared
+        val newEtc = char.etcSetting.copy(isMinusGoldCleared = newCleared)
+
+        val guardianEarned = if (char.etcSetting.isGuardianCleared) getGuardianGold(char) else 0
+        val raidTradeable = calcRaidTradeableSum()
+        val pVal = char.plusGold.toIntOrNull() ?: 0
+        val pEarn = if (char.etcSetting.isPlusGoldCleared) pVal else 0
+        val mEarn = if (newCleared) mVal else 0
+        val activeExtra = pEarn - mEarn
+
+        val updatedEarnGold = raidTradeable + guardianEarned + activeExtra
+
+        val updatedChar = char.copy(
+            etcSetting = newEtc,
+            earnGold = updatedEarnGold
+        )
+        _character.value = updatedChar
+        calcTotalGold()
+        viewModelScope.launch(Dispatchers.IO) {
+            characterRepository.update(updatedChar)
+        }
+    }
+
+    fun onBoundPlusGoldToggle() {
+        val char = _character.value
+        val bpVal = char.boundPlusGold.toIntOrNull() ?: 0
+        if (bpVal <= 0) return
+        val newCleared = !char.etcSetting.isBoundPlusGoldCleared
+        val newEtc = char.etcSetting.copy(isBoundPlusGoldCleared = newCleared)
+
+        val bmVal = char.boundMinusGold.toIntOrNull() ?: 0
+        val bmEarn = if (char.etcSetting.isBoundMinusGoldCleared) bmVal else 0
+        val bpEarn = if (newCleared) bpVal else 0
+        val activeBoundExtra = bpEarn - bmEarn
+
+        val raidBoundSum = _cathedralBG.value + _sercaBG.value + _belgardinBG.value + _eventBG.value
+        val updatedBoundEarnGold = raidBoundSum + activeBoundExtra
+
+        val updatedChar = char.copy(
+            etcSetting = newEtc,
+            boundEarnGold = updatedBoundEarnGold
+        )
+        _character.value = updatedChar
+        calcTotalGold()
+        viewModelScope.launch(Dispatchers.IO) {
+            characterRepository.update(updatedChar)
+        }
+    }
+
+    fun onBoundMinusGoldToggle() {
+        val char = _character.value
+        val bmVal = char.boundMinusGold.toIntOrNull() ?: 0
+        if (bmVal <= 0) return
+        val newCleared = !char.etcSetting.isBoundMinusGoldCleared
+        val newEtc = char.etcSetting.copy(isBoundMinusGoldCleared = newCleared)
+
+        val bpVal = char.boundPlusGold.toIntOrNull() ?: 0
+        val bpEarn = if (char.etcSetting.isBoundPlusGoldCleared) bpVal else 0
+        val bmEarn = if (newCleared) bmVal else 0
+        val activeBoundExtra = bpEarn - bmEarn
+
+        val raidBoundSum = _cathedralBG.value + _sercaBG.value + _belgardinBG.value + _eventBG.value
+        val updatedBoundEarnGold = raidBoundSum + activeBoundExtra
+
+        val updatedChar = char.copy(
+            etcSetting = newEtc,
+            boundEarnGold = updatedBoundEarnGold
+        )
+        _character.value = updatedChar
+        calcTotalGold()
+        viewModelScope.launch(Dispatchers.IO) {
+            characterRepository.update(updatedChar)
         }
     }
 
