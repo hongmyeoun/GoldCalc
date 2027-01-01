@@ -18,9 +18,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.hongmyeoun.goldcalc.model.constants.Labels
+import com.hongmyeoun.goldcalc.model.homework.MarketPriceStorage
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
 import com.hongmyeoun.goldcalc.ui.theme.ImageBG
 import com.hongmyeoun.goldcalc.view.common.LoadingScreen
@@ -38,7 +40,9 @@ fun HomeworkView(
     characterRepository: CharacterRepository,
     charName: String
 ) {
-    val viewModel = remember { HomeworkVM(characterRepository, charName) }
+    val context = LocalContext.current
+    val marketPriceStorage = remember { MarketPriceStorage(context.applicationContext) }
+    val viewModel = remember { HomeworkVM(characterRepository, marketPriceStorage, charName) }
     val character by viewModel.character.collectAsState()
 
     var isLoading by remember { mutableStateOf(true) }
@@ -95,7 +99,9 @@ private fun Homework(
 
     LaunchedEffect(
         adVM.totalGold, sdVM.totalGold, eventVM.totalGold,
-        viewModel.plusGold, viewModel.minusGold, viewModel.selectedTab,
+        viewModel.plusGold, viewModel.minusGold,
+        viewModel.boundPlusGold, viewModel.boundMinusGold,
+        viewModel.selectedTab,
         adVM.cathedral.isGoldCheck, sdVM.serca.isGoldCheck, sdVM.belgardin.isGoldCheck, eventVM.event.isGoldCheck
     ) {
         val adTradeable = if (adVM.cathedralCheck && adVM.cathedral.isGoldCheck) adVM.cathedral.tradeableGold else 0
@@ -119,13 +125,11 @@ private fun Homework(
         )
     }
 
-
     val scrollState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         containerColor = ImageBG,
         topBar = { HomeworkTopBar(viewModel, navController, scrollState) },
         bottomBar = { HomeworkBottomBar(viewModel, adVM, sdVM, eventVM, navController) },

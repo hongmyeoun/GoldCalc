@@ -1,6 +1,7 @@
 package com.hongmyeoun.goldcalc.viewModel.homework
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,23 +9,29 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.constants.viewConst.SnackbarMessage
+import com.hongmyeoun.goldcalc.model.homework.MarketPriceStorage
 import com.hongmyeoun.goldcalc.model.homework.WeeklyEtcRewards
+import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassive
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.SearchedCharacterDetail
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
+import com.hongmyeoun.goldcalc.model.roomDB.character.CheckList
 import com.hongmyeoun.goldcalc.model.roomDB.character.EtcSetting
+import com.hongmyeoun.goldcalc.model.roomDB.character.RaidPhaseInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.ceil
 
 class HomeworkVM @Inject constructor(
     private val characterRepository: CharacterRepository,
+    private val marketPriceStorage: MarketPriceStorage,
     charName: String
 ) : ViewModel() {
     private val _character = MutableStateFlow<Character?>(null)
@@ -32,36 +39,199 @@ class HomeworkVM @Inject constructor(
 
     private val _showDialog = MutableStateFlow(false)
     val showDialog: StateFlow<Boolean> = _showDialog
-    fun onDismissRequest() {
-        _showDialog.value = false
-    }
-
-    fun onClicked() {
-        _showDialog.value = true
-    }
+    fun onDismissRequest() { _showDialog.value = false }
+    fun onClicked() { _showDialog.value = true }
 
     private val _showDetail = MutableStateFlow(false)
     val showDetail: StateFlow<Boolean> = _showDetail
+    fun onShowDetailClicked() { _showDetail.value = !_showDetail.value }
 
-    fun onShowDetailClicked() {
-        _showDetail.value = !_showDetail.value
-    }
-
+    // 직접 입력 골드 상태
     var plusGold by mutableStateOf("0")
     var minusGold by mutableStateOf("0")
     var boundPlusGold by mutableStateOf("0")
     var boundMinusGold by mutableStateOf("0")
+
+    // 시세 및 영지 효과 상태 (MarketPriceStorage 연동)
+    var marketPrices by mutableStateOf(marketPriceStorage.loadPrices())
+        private set
+    var priceUpdatedAt by mutableStateOf(marketPriceStorage.getUpdatedAt())
+        private set
+    var feeReduction by mutableStateOf(marketPriceStorage.getFeeReduction())
+        private set
+    var greatSuccess by mutableStateOf(marketPriceStorage.getGreatSuccess())
+        private set
+    var isRefreshingPrices by mutableStateOf(false)
+        private set
+
+    // ETC 계산기 입력 상태
     var guardianStage by mutableStateOf(0)
+        private set
     var adventureDays by mutableStateOf(0)
+        private set
     var lifeDays by mutableStateOf(0)
+        private set
     var customEnergyStr by mutableStateOf("")
+        private set
     var salesMode by mutableStateOf("직접")
+        private set
     var selectedRecipeName by mutableStateOf<String?>(null)
+        private set
     var worldBossTier by mutableStateOf(1)
+        private set
     var isWorldBossChecked by mutableStateOf(false)
+        private set
 
+    // 시세 단가 및 경과 시간 파생 상태
+    val gemPrice: Int
+        get() = marketPrices["1레벨 광휘의 보석"]?.price ?: 0
 
+    val rawStonePrice: Int
+        get() = marketPrices["생명의 결정"]?.price ?: 0
 
+    val stoneBundleCount: Int
+        get() = marketPrices["생명의 결정"]?.bundleCount ?: 100
+
+    val priceElapsedText: String
+        get() {
+            if (priceUpdatedAt == 0L) return "시세 정보 없음"
+            val diffSec = (System.currentTimeMillis() - priceUpdatedAt) / 1000
+            return when {
+                diffSec < 60 -> "방금 전 시세"
+                diffSec < 3600 -> "${diffSec / 60}분 전 시세"
+                diffSec < 86400 -> "${diffSec / 3600}시간 전 시세"
+                else -> "${diffSec / 86400}일 전 시세"
+            }
+        }
+
+    // 영지 제작 이익률 및 선택된 레시피 파생 상태
+    val profitResults by derivedStateOf {
+        WeeklyEtcRewards.calculateProfits(marketPrices, feeReduction, greatSuccess)
+    }
+
+    val selectedRecipeResult by derivedStateOf {
+        profitResults.find { it.recipe.name == selectedRecipeName }
+    }
+
+    // 각 콘텐츠별 보상 및 골드 계산 프로퍼티
+    val guardianGems: Int
+        get() = WeeklyEtcRewards.GUARDIAN_FRONTIER_GEMS.getOrElse(guardianStage) { 0 }
+
+    val guardianGold: Int
+        get() = guardianGems * gemPrice
+
+    val adventureGems: Int
+        get() = adventureDays * WeeklyEtcRewards.ADVENTURE_ISLAND_GEMS_PER_DAY
+
+    val adventureGold: Int
+        get() = adventureGems * gemPrice
+
+    val worldBossReward: WeeklyEtcRewards.WorldBossReward?
+        get() = WeeklyEtcRewards.WORLD_BOSS_REWARDS.find { it.tier == worldBossTier }
+
+    val worldBossGold: Int
+        get() = if (isWorldBossChecked) {
+            WeeklyEtcRewards.calculateWorldBossGold(worldBossTier, marketPrices)
+        } else 0
+
+    val totalLifeStones: Int
+        get() {
+            val customEnergy = customEnergyStr.toIntOrNull() ?: 0
+            return if (customEnergy > 0) {
+                (customEnergy * 0.2).toInt()
+            } else {
+                lifeDays * WeeklyEtcRewards.LIFE_STONES_PER_4000_ENERGY
+            }
+        }
+
+    val directSaleGold: Int
+        get() {
+            val bundles = totalLifeStones / 100.0
+            val feePerBundle = if (rawStonePrice <= 1) 0.0 else ceil(rawStonePrice * 0.05)
+            return (bundles * (rawStonePrice - feePerBundle)).toInt()
+        }
+
+    val lifeGold: Int
+        get() = if (salesMode == "직접") {
+            directSaleGold
+        } else {
+            selectedRecipeResult?.let { result ->
+                val recipe = result.recipe
+                val batches = totalLifeStones.toDouble() / recipe.stonesNeeded.toDouble()
+                val subItemCost = if (recipe.subItemName != null && recipe.subItemCount > 0) {
+                    (marketPrices[recipe.subItemName]?.price ?: 0) * recipe.subItemCount
+                } else 0
+                val actualGoldSpentPerBatch = subItemCost + (recipe.baseFee * (1.0 - feeReduction / 100.0))
+                (batches * (result.expectedYield * result.netSellingPrice - actualGoldSpentPerBatch)).toInt()
+            } ?: 0
+        }
+
+    val totalCalculatedTradeable: Int
+        get() = guardianGold + adventureGold + worldBossGold + maxOf(0, lifeGold)
+
+    // ETC 탭 사용자 이벤트 핸들러
+    fun refreshMarketPrices() {
+        if (isRefreshingPrices) return
+        viewModelScope.launch {
+            isRefreshingPrices = true
+            try {
+                val fetched = APIRemote.fetchMarketPrices()
+                if (fetched.isNotEmpty()) {
+                    marketPriceStorage.savePrices(fetched)
+                    marketPrices = fetched
+                    priceUpdatedAt = marketPriceStorage.getUpdatedAt()
+                }
+            } catch (_: Exception) {
+            } finally {
+                isRefreshingPrices = false
+            }
+        }
+    }
+
+    fun updateGuardianStage(delta: Int) {
+        guardianStage = (guardianStage + delta).coerceIn(0, 15)
+    }
+
+    fun updateAdventureDays(delta: Int) {
+        adventureDays = (adventureDays + delta).coerceIn(0, 7)
+    }
+
+    fun updateWorldBossTier(delta: Int) {
+        worldBossTier = (worldBossTier + delta).coerceIn(1, 9)
+    }
+
+    fun updateWorldBossChecked(checked: Boolean) {
+        isWorldBossChecked = checked
+    }
+
+    fun updateLifeDays(delta: Int) {
+        lifeDays = (lifeDays + delta).coerceIn(0, 7)
+    }
+
+    fun updateCustomEnergy(input: String) {
+        customEnergyStr = input.filter { it.isDigit() }
+    }
+
+    fun updateSalesMode(mode: String) {
+        salesMode = mode
+    }
+
+    fun selectCraftRecipe(recipeName: String) {
+        selectedRecipeName = recipeName
+    }
+
+    fun saveEstateEffects(newFeeReduction: Float, newGreatSuccess: Float) {
+        feeReduction = newFeeReduction
+        greatSuccess = newGreatSuccess
+        marketPriceStorage.saveEstateEffects(newFeeReduction, newGreatSuccess)
+    }
+
+    fun applyCalculatedEtcToPlusGold() {
+        plusGold = totalCalculatedTradeable.toString()
+        calcETCGold()
+    }
+
+    // 주간 골드 보상 2개 제한 검증
     var showGoldLimitAlert by mutableStateOf(false)
     private var hasAlertShownInSession = false
 
@@ -81,14 +251,14 @@ class HomeworkVM @Inject constructor(
         if (sdVM.belgardinCheck && sdVM.belgardin.isGoldCheck && excludingRaid != Raid.Name.BELGARDIN) count++
         if (Raid.IS_EVENT_RAID_OPEN && eventVM.eventCheck && eventVM.event.isGoldCheck && excludingRaid != Raid.Name.EVENT_RAID) count++
 
-        if (count < 2) {
-            return true
+        return if (count < 2) {
+            true
         } else {
             if (!hasAlertShownInSession) {
                 showGoldLimitAlert = true
                 hasAlertShownInSession = true
             }
-            return false
+            false
         }
     }
 
@@ -107,96 +277,65 @@ class HomeworkVM @Inject constructor(
                 _character.value = character
                 if (character != null && !isInitialLoaded) {
                     isInitialLoaded = true
-                    plusGold = character.plusGold
-                    minusGold = character.minusGold
-                    boundPlusGold = character.boundPlusGold
-                    boundMinusGold = character.boundMinusGold
-
-                    // ETC 설정 복원
-                    guardianStage = character.etcSetting.guardianStage
-                    adventureDays = character.etcSetting.adventureDays
-                    lifeDays = character.etcSetting.lifeDays
-                    customEnergyStr = character.etcSetting.customEnergyStr
-                    salesMode = character.etcSetting.salesMode
-                    selectedRecipeName = character.etcSetting.selectedRecipeName
-
-                    worldBossTier = if (!character.etcSetting.isWorldBossChecked && character.etcSetting.worldBossTier == 1) {
-                        WeeklyEtcRewards.getDefaultWorldBossTier(character.combatPower)
-                    } else {
-                        character.etcSetting.worldBossTier
-                    }
-                    isWorldBossChecked = character.etcSetting.isWorldBossChecked
-
+                    restoreCharacterEtcState(character)
                     calcETCGold()
                 }
             }
         }
         _isLoading.value = false
     }
-
-
+    private fun restoreCharacterEtcState(character: Character) {
+        plusGold = character.plusGold
+        minusGold = character.minusGold
+        boundPlusGold = character.boundPlusGold
+        boundMinusGold = character.boundMinusGold
+        val setting = character.etcSetting
+        guardianStage = setting.guardianStage
+        adventureDays = setting.adventureDays
+        lifeDays = setting.lifeDays
+        customEnergyStr = setting.customEnergyStr
+        salesMode = setting.salesMode
+        selectedRecipeName = setting.selectedRecipeName
+        worldBossTier = if (!setting.isWorldBossChecked && setting.worldBossTier == 1) {
+            WeeklyEtcRewards.getDefaultWorldBossTier(character.combatPower)
+        } else {
+            setting.worldBossTier
+        }
+        isWorldBossChecked = setting.isWorldBossChecked
+    }
     init {
         getCharacter(charName)
     }
-
     fun onDelete() {
         viewModelScope.launch(Dispatchers.IO) {
-            _character.value?.let {
-                characterRepository.delete(_character.value!!)
-            }
+            _character.value?.let { characterRepository.delete(it) }
         }
     }
-
     fun onAvatarClick(character: Character?) {
         character?.let {
             viewModelScope.launch(Dispatchers.IO) {
                 val nextMode = if (!character.characterImage.isNullOrEmpty()) {
-                    // 아바타가 있으면 0 -> 1 -> 2 -> 0 순환
                     (character.avatarImage + 1) % 3
                 } else {
-                    // 아바타가 없으면 1 <-> 2 순환
                     if (character.avatarImage == 1) 2 else 1
                 }
-
-                val avatarImgUpdate = character.copy(avatarImage = nextMode)
-                characterRepository.update(avatarImgUpdate)
+                characterRepository.update(character.copy(avatarImage = nextMode))
             }
         }
     }
-
-    fun plusGoldValue(newValue: String) {
-        plusGold = newValue.filter { it.isDigit() }
-    }
-
-    fun minusGoldValue(newValue: String) {
-        minusGold = newValue.filter { it.isDigit() }
-    }
-
-    fun boundPlusGoldValue(newValue: String) {
-        boundPlusGold = newValue.filter { it.isDigit() }
-    }
-
-    fun boundMinusGoldValue(newValue: String) {
-        boundMinusGold = newValue.filter { it.isDigit() }
-    }
-
+    fun plusGoldValue(newValue: String) { plusGold = newValue.filter { it.isDigit() } }
+    fun minusGoldValue(newValue: String) { minusGold = newValue.filter { it.isDigit() } }
+    fun boundPlusGoldValue(newValue: String) { boundPlusGold = newValue.filter { it.isDigit() } }
+    fun boundMinusGoldValue(newValue: String) { boundMinusGold = newValue.filter { it.isDigit() } }
     var etcGold by mutableStateOf(0)
     fun calcETCGold() {
-        val plusGoldInt = plusGold.toIntOrNull() ?: 0
-        val minusGoldInt = minusGold.toIntOrNull() ?: 0
-        etcGold = plusGoldInt - minusGoldInt
+        etcGold = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
     }
-
     var totalGold by mutableStateOf(0)
-    private fun calcTotalGold(ad: Int, sd: Int, ev: Int) {
+    fun updateTotalGold(ad: Int, sd: Int, ev: Int) {
         calcETCGold()
         totalGold = ad + sd + ev + etcGold
     }
-
-    fun updateTotalGold(ad: Int, sd: Int, ev: Int) {
-        calcTotalGold(ad, sd, ev)
-    }
-
     fun updateTotalGold(
         adTradeable: Int, adBound: Int,
         sdTradeable: Int, sdBound: Int,
@@ -205,29 +344,19 @@ class HomeworkVM @Inject constructor(
         calcETCGold()
         val tradeableExtra = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
         val boundExtra = (boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)
-
         afterTradeableGold = adTradeable + sdTradeable + evTradeable + tradeableExtra
         afterBoundGold = adBound + sdBound + evBound + boundExtra
         totalGold = afterTradeableGold + afterBoundGold
     }
-
     var expanded by mutableStateOf(false)
-    fun expand() {
-        expanded = true
-    }
-    fun close() {
-        expanded = false
-    }
-
+    fun expand() { expanded = true }
+    fun close() { expanded = false }
     val headerTitle = Raid.Name.RAID_LIST
     var selectedTab by mutableStateOf(0)
-    fun moveHeader(index: Int) {
-        selectedTab = index
-    }
-
+    fun moveHeader(index: Int) { selectedTab = index }
     private fun updateCharacterDetail(characterDetail: SearchedCharacterDetail, arkPassive: ArkPassive) {
         _character.value?.let {
-            val newDetail = _character.value!!.copy(
+            val newDetail = it.copy(
                 itemLevel = characterDetail.itemAvgLevel,
                 combatPower = characterDetail.combatPower,
                 guildName = characterDetail.guildName,
@@ -242,268 +371,234 @@ class HomeworkVM @Inject constructor(
             characterRepository.update(newDetail)
         }
     }
-
     fun onReloadClick(characterName: String?, snackbarHostState: SnackbarHostState) {
         characterName?.let {
             viewModelScope.launch(Dispatchers.IO) {
                 val characterDetail = getCharDetail(characterName)
                 val arkPassive = getCharArkPassive(characterName)
-                characterDetail?.let { characterDetails ->
-                    arkPassive?.let { arkPassives ->
-                        updateCharacterDetail(characterDetails, arkPassives)
-                    }
+                if (characterDetail != null && arkPassive != null) {
+                    updateCharacterDetail(characterDetail, arkPassive)
                 }
             }
             getCharacter(characterName)
         }
-        doneSnackbar(
-            snackbarHostState = snackbarHostState,
-            text = SnackbarMessage.RELOAD
-        )
+        doneSnackbar(snackbarHostState = snackbarHostState, text = SnackbarMessage.RELOAD)
     }
-
-    private fun doneSnackbar(
-        snackbarHostState: SnackbarHostState,
-        text: String,
-    ) {
+    private fun doneSnackbar(snackbarHostState: SnackbarHostState, text: String) {
         viewModelScope.launch {
-            val job = launch {
-                snackbarHostState.showSnackbar(message = text)
-            }
+            val job = launch { snackbarHostState.showSnackbar(message = text) }
             delay(2000L)
             job.cancel()
         }
     }
-
-    fun onDoneClick(abyssDungeon: AbyssDungeonVM, shadowRaid: ShadowRaidVM ,eventRaid: EventRaidVM) {
-        val originalCharacter = _character.value
-        val originalCheckList = originalCharacter?.checkList
-        val originalRaidInfo = originalCharacter?.raidPhaseInfo
-
-        val update = originalCharacter?.let { original ->
-            val updatedCheckList = originalCheckList?.copy(
-                abyssDungeon = listOf(
-                    originalCheckList.abyssDungeon[0].copy( // 지평의 성당
-                        phases = listOf(
-                            originalCheckList.abyssDungeon[0].phases[0].copy( // 1페
-                                difficulty = abyssDungeon.cathedral.onePhase.level,
-                                isClear =  if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.onePhase.clearCheck else false,
-                                mCheck = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.onePhase.seeMoreCheck else false,
-                                isBoundSeeMore = abyssDungeon.cathedral.onePhase.isBoundSeeMore
-                            ),
-                            originalCheckList.abyssDungeon[0].phases[1].copy( // 2페
-                                difficulty = abyssDungeon.cathedral.twoPhase.level,
-                                isClear =  if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.twoPhase.clearCheck else false,
-                                mCheck = if (abyssDungeon.cathedralCheck) abyssDungeon.cathedral.twoPhase.seeMoreCheck else false,
-                                isBoundSeeMore = abyssDungeon.cathedral.twoPhase.isBoundSeeMore
-                            ),
-                        ),
-                        isCheck = abyssDungeon.cathedralCheck,
-                        isCompanionMode = abyssDungeon.cathedral.isCompanionMode,
-                        isGoldCheck = abyssDungeon.cathedral.isGoldCheck
-                    ),
-                ),
-                shadow = listOf(
-                    originalCheckList.shadow[0].copy( // 세르카
-                        phases = listOf(
-                            originalCheckList.shadow[0].phases[0].copy(
-                                // 1페
-                                difficulty = shadowRaid.serca.onePhase.level,
-                                isClear = if (shadowRaid.sercaCheck) shadowRaid.serca.onePhase.clearCheck else false,
-                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.serca.onePhase.seeMoreCheck else false,
-                                isBoundSeeMore = shadowRaid.serca.onePhase.isBoundSeeMore
-                            ),
-                            originalCheckList.shadow[0].phases[1].copy(
-                                // 2페
-                                difficulty = shadowRaid.serca.twoPhase.level,
-                                isClear = if (shadowRaid.sercaCheck) shadowRaid.serca.twoPhase.clearCheck else false,
-                                mCheck = if (shadowRaid.sercaCheck) shadowRaid.serca.twoPhase.seeMoreCheck else false,
-                                isBoundSeeMore = shadowRaid.serca.twoPhase.isBoundSeeMore
-                            )
-                        ),
-                        isCheck = shadowRaid.sercaCheck,
-                        isCompanionMode = shadowRaid.serca.isCompanionMode,
-                        isGoldCheck = shadowRaid.serca.isGoldCheck
-                    ),
-                    originalCheckList.shadow[1].copy( // 벨가르딘
-                        phases = listOf(
-                            originalCheckList.shadow[1].phases[0].copy(
-                                // 1페
-                                difficulty = shadowRaid.belgardin.onePhase.level,
-                                isClear = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.onePhase.clearCheck else false,
-                                mCheck = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.onePhase.seeMoreCheck else false,
-                                isBoundSeeMore = shadowRaid.belgardin.onePhase.isBoundSeeMore
-                            ),
-                            originalCheckList.shadow[1].phases[1].copy(
-                                // 2페
-                                difficulty = shadowRaid.belgardin.twoPhase.level,
-                                isClear = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.twoPhase.clearCheck else false,
-                                mCheck = if (shadowRaid.belgardinCheck) shadowRaid.belgardin.twoPhase.seeMoreCheck else false,
-                                isBoundSeeMore = shadowRaid.belgardin.twoPhase.isBoundSeeMore
-                            )
-                        ),
-                        isCheck = shadowRaid.belgardinCheck,
-                        isCompanionMode = shadowRaid.belgardin.isCompanionMode,
-                        isGoldCheck = shadowRaid.belgardin.isGoldCheck
-                    )
-                ),
-                event = listOf(
-                    originalCheckList.event[0].copy( // 이벤트 레이드
-                        phases = listOf(
-                            originalCheckList.event[0].phases[0].copy(
-                                // 1페
-                                difficulty = eventRaid.event.onePhase.level,
-                                isClear = if (eventRaid.eventCheck) eventRaid.event.onePhase.clearCheck else false,
-                                mCheck = if (eventRaid.eventCheck) eventRaid.event.onePhase.seeMoreCheck else false,
-                                isBoundSeeMore = eventRaid.event.onePhase.isBoundSeeMore
-                            )
-                        ),
-                        isCheck = eventRaid.eventCheck,
-                        isCompanionMode = eventRaid.event.isCompanionMode,
-                        isGoldCheck = eventRaid.event.isGoldCheck
-                    )
-                )
+    fun onDoneClick(abyssDungeon: AbyssDungeonVM, shadowRaid: ShadowRaidVM, eventRaid: EventRaidVM) {
+        val originalCharacter = _character.value ?: return
+        val updatedCheckList = buildUpdatedCheckList(originalCharacter.checkList, abyssDungeon, shadowRaid, eventRaid)
+        val updatedRaidInfo = buildUpdatedRaidInfo(originalCharacter.raidPhaseInfo, abyssDungeon, shadowRaid, eventRaid)
+        val (weeklyTradeable, weeklyBound) = calculateWeeklyGoals(abyssDungeon, shadowRaid, eventRaid)
+        val (earnedRaidTradeable, earnedRaidBound) = calculateEarnedRaidGolds(updatedRaidInfo, abyssDungeon, shadowRaid, eventRaid)
+        val tradeableExtra = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
+        val boundExtra = (boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)
+        val updatedCharacter = originalCharacter.copy(
+            weeklyGold = weeklyTradeable,
+            boundWeeklyGold = weeklyBound,
+            plusGold = plusGold.ifEmpty { "0" },
+            minusGold = minusGold.ifEmpty { "0" },
+            boundPlusGold = boundPlusGold.ifEmpty { "0" },
+            boundMinusGold = boundMinusGold.ifEmpty { "0" },
+            earnGold = earnedRaidTradeable + tradeableExtra,
+            boundEarnGold = earnedRaidBound + boundExtra,
+            checkList = updatedCheckList,
+            raidPhaseInfo = updatedRaidInfo,
+            etcSetting = EtcSetting(
+                guardianStage = guardianStage,
+                adventureDays = adventureDays,
+                lifeDays = lifeDays,
+                customEnergyStr = customEnergyStr,
+                salesMode = salesMode,
+                selectedRecipeName = selectedRecipeName,
+                worldBossTier = worldBossTier,
+                isWorldBossChecked = isWorldBossChecked,
             )
-
-            val updatedRaidInfo = originalRaidInfo?.copy(
-                eventPhase = if (!eventRaid.eventCheck) 0 else originalRaidInfo.eventPhase,
-                eventTotalGold = if (!eventRaid.eventCheck) 0 else originalRaidInfo.eventTotalGold,
-                cathedralPhase = if (!abyssDungeon.cathedralCheck) 0 else originalRaidInfo.cathedralPhase,
-                cathedralTotalGold = if (!abyssDungeon.cathedralCheck) 0 else originalRaidInfo.cathedralTotalGold,
-                belgardinPhase = if (!shadowRaid.belgardinCheck) 0 else originalRaidInfo.belgardinPhase,
-                belgardinTotalGold = if (!shadowRaid.belgardinCheck) 0 else originalRaidInfo.belgardinTotalGold,
-                sercaPhase = if (!shadowRaid.sercaCheck) 0 else originalRaidInfo.sercaPhase,
-                sercaTotalGold = if (!shadowRaid.sercaCheck) 0 else originalRaidInfo.sercaTotalGold,
-            )
-
-            val cathedralT = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) abyssDungeon.cathedral.tradeableGold else 0
-            val cathedralB = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) abyssDungeon.cathedral.boundGold else 0
-            val sercaT = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.tradeableGold else 0
-            val sercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.boundGold else 0
-            val belgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.tradeableGold else 0
-            val belgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.boundGold else 0
-            val eventT = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.tradeableGold else 0
-            val eventB = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.boundGold else 0
-
-            // 주간 목표 골드 (유통 / 귀속 분리)
-            val weeklyTradeable = cathedralT + sercaT + belgardinT + eventT
-            val weeklyBound = cathedralB + sercaB + belgardinB + eventB
-
-//            // 현재 클리어한 관문 기준 획득 골드 재계산
-//            val earnedCathedralT = when (updatedRaidInfo?.cathedralPhase) {
-//                1 -> abyssDungeon.cathedral.onePhase.tradeableGold
-//                2 -> abyssDungeon.cathedral.tradeableGold
-//                else -> 0
-//            }
-//            val earnedCathedralB = when (updatedRaidInfo?.cathedralPhase) {
-//                1 -> abyssDungeon.cathedral.onePhase.boundGold
-//                2 -> abyssDungeon.cathedral.boundGold
-//                else -> 0
-//            }
-//            val earnedSercaT = when (updatedRaidInfo?.sercaPhase) {
-//                1 -> shadowRaid.serca.onePhase.tradeableGold
-//                2 -> shadowRaid.serca.tradeableGold
-//                else -> 0
-//            }
-//            val earnedSercaB = when (updatedRaidInfo?.sercaPhase) {
-//                1 -> shadowRaid.serca.onePhase.boundGold
-//                2 -> shadowRaid.serca.boundGold
-//                else -> 0
-//            }
-//            val earnedBelgardinT = when (updatedRaidInfo?.belgardinPhase) {
-//                1 -> shadowRaid.belgardin.onePhase.tradeableGold
-//                2 -> shadowRaid.belgardin.tradeableGold
-//                else -> 0
-//            }
-//            val earnedBelgardinB = when (updatedRaidInfo?.belgardinPhase) {
-//                1 -> shadowRaid.belgardin.onePhase.boundGold
-//                2 -> shadowRaid.belgardin.boundGold
-//                else -> 0
-//            }
-//            val earnedEventT = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.tradeableGold else 0
-//            val earnedEventB = if (updatedRaidInfo?.eventPhase == 1) eventRaid.event.onePhase.boundGold else 0
-
-            // 현재 클리어한 관문 기준 획득 골드 재계산 (isGoldCheck가 true일 때만 합산)
-            val earnedCathedralT = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) {
-                when (updatedRaidInfo?.cathedralPhase) {
-                    1 -> abyssDungeon.cathedral.onePhase.tradeableGold
-                    2 -> abyssDungeon.cathedral.tradeableGold
-                    else -> 0
-                }
-            } else 0
-            val earnedCathedralB = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) {
-                when (updatedRaidInfo?.cathedralPhase) {
-                    1 -> abyssDungeon.cathedral.onePhase.boundGold
-                    2 -> abyssDungeon.cathedral.boundGold
-                    else -> 0
-                }
-            } else 0
-
-            val earnedSercaT = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) {
-                when (updatedRaidInfo?.sercaPhase) {
-                    1 -> shadowRaid.serca.onePhase.tradeableGold
-                    2 -> shadowRaid.serca.tradeableGold
-                    else -> 0
-                }
-            } else 0
-            val earnedSercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) {
-                when (updatedRaidInfo?.sercaPhase) {
-                    1 -> shadowRaid.serca.onePhase.boundGold
-                    2 -> shadowRaid.serca.boundGold
-                    else -> 0
-                }
-            } else 0
-
-            val earnedBelgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) {
-                when (updatedRaidInfo?.belgardinPhase) {
-                    1 -> shadowRaid.belgardin.onePhase.tradeableGold
-                    2 -> shadowRaid.belgardin.tradeableGold
-                    else -> 0
-                }
-            } else 0
-            val earnedBelgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) {
-                when (updatedRaidInfo?.belgardinPhase) {
-                    1 -> shadowRaid.belgardin.onePhase.boundGold
-                    2 -> shadowRaid.belgardin.boundGold
-                    else -> 0
-                }
-            } else 0
-
-            val earnedEventT = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
-                eventRaid.event.onePhase.tradeableGold
-            } else 0
-            val earnedEventB = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck && updatedRaidInfo?.eventPhase == 1) {
-                eventRaid.event.onePhase.boundGold
-            } else 0
-
-            original.copy(
-                weeklyGold = weeklyTradeable,
-                boundWeeklyGold = weeklyBound,
-                plusGold = plusGold.ifEmpty { "0" },
-                minusGold = minusGold.ifEmpty { "0" },
-                boundPlusGold = boundPlusGold.ifEmpty { "0" },
-                boundMinusGold = boundMinusGold.ifEmpty { "0" },
-                earnGold = earnedCathedralT + earnedSercaT + earnedBelgardinT + earnedEventT + ((plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)),
-                boundEarnGold = earnedCathedralB + earnedSercaB + earnedBelgardinB + earnedEventB + ((boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)),
-                checkList = updatedCheckList ?: original.checkList,
-                raidPhaseInfo = updatedRaidInfo ?: original.raidPhaseInfo,
-                etcSetting = EtcSetting(
-                    guardianStage = guardianStage,
-                    adventureDays = adventureDays,
-                    lifeDays = lifeDays,
-                    customEnergyStr = customEnergyStr,
-                    salesMode = salesMode,
-                    selectedRecipeName = selectedRecipeName,
-                    worldBossTier = worldBossTier,
-                    isWorldBossChecked = isWorldBossChecked,
-                )
-            )
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            characterRepository.update(updatedCharacter)
         }
-
-        update?.let {
-            viewModelScope.launch(Dispatchers.IO) {
-                characterRepository.update(update)
+    }
+    private fun buildUpdatedCheckList(
+        original: CheckList,
+        abyssDungeon: AbyssDungeonVM,
+        shadowRaid: ShadowRaidVM,
+        eventRaid: EventRaidVM
+    ): CheckList {
+        return original.copy(
+            abyssDungeon = listOf(
+                original.abyssDungeon[0].copy(
+                    phases = listOf(
+                        original.abyssDungeon[0].phases[0].copy(
+                            difficulty = abyssDungeon.cathedral.onePhase.level,
+                            isClear = abyssDungeon.cathedralCheck && abyssDungeon.cathedral.onePhase.clearCheck,
+                            mCheck = abyssDungeon.cathedralCheck && abyssDungeon.cathedral.onePhase.seeMoreCheck,
+                            isBoundSeeMore = abyssDungeon.cathedral.onePhase.isBoundSeeMore
+                        ),
+                        original.abyssDungeon[0].phases[1].copy(
+                            difficulty = abyssDungeon.cathedral.twoPhase.level,
+                            isClear = abyssDungeon.cathedralCheck && abyssDungeon.cathedral.twoPhase.clearCheck,
+                            mCheck = abyssDungeon.cathedralCheck && abyssDungeon.cathedral.twoPhase.seeMoreCheck,
+                            isBoundSeeMore = abyssDungeon.cathedral.twoPhase.isBoundSeeMore
+                        ),
+                    ),
+                    isCheck = abyssDungeon.cathedralCheck,
+                    isCompanionMode = abyssDungeon.cathedral.isCompanionMode,
+                    isGoldCheck = abyssDungeon.cathedral.isGoldCheck
+                ),
+            ),
+            shadow = listOf(
+                original.shadow[0].copy(
+                    phases = listOf(
+                        original.shadow[0].phases[0].copy(
+                            difficulty = shadowRaid.serca.onePhase.level,
+                            isClear = shadowRaid.sercaCheck && shadowRaid.serca.onePhase.clearCheck,
+                            mCheck = shadowRaid.sercaCheck && shadowRaid.serca.onePhase.seeMoreCheck,
+                            isBoundSeeMore = shadowRaid.serca.onePhase.isBoundSeeMore
+                        ),
+                        original.shadow[0].phases[1].copy(
+                            difficulty = shadowRaid.serca.twoPhase.level,
+                            isClear = shadowRaid.sercaCheck && shadowRaid.serca.twoPhase.clearCheck,
+                            mCheck = shadowRaid.sercaCheck && shadowRaid.serca.twoPhase.seeMoreCheck,
+                            isBoundSeeMore = shadowRaid.serca.twoPhase.isBoundSeeMore
+                        )
+                    ),
+                    isCheck = shadowRaid.sercaCheck,
+                    isCompanionMode = shadowRaid.serca.isCompanionMode,
+                    isGoldCheck = shadowRaid.serca.isGoldCheck
+                ),
+                original.shadow[1].copy(
+                    phases = listOf(
+                        original.shadow[1].phases[0].copy(
+                            difficulty = shadowRaid.belgardin.onePhase.level,
+                            isClear = shadowRaid.belgardinCheck && shadowRaid.belgardin.onePhase.clearCheck,
+                            mCheck = shadowRaid.belgardinCheck && shadowRaid.belgardin.onePhase.seeMoreCheck,
+                            isBoundSeeMore = shadowRaid.belgardin.onePhase.isBoundSeeMore
+                        ),
+                        original.shadow[1].phases[1].copy(
+                            difficulty = shadowRaid.belgardin.twoPhase.level,
+                            isClear = shadowRaid.belgardinCheck && shadowRaid.belgardin.twoPhase.clearCheck,
+                            mCheck = shadowRaid.belgardinCheck && shadowRaid.belgardin.twoPhase.seeMoreCheck,
+                            isBoundSeeMore = shadowRaid.belgardin.twoPhase.isBoundSeeMore
+                        )
+                    ),
+                    isCheck = shadowRaid.belgardinCheck,
+                    isCompanionMode = shadowRaid.belgardin.isCompanionMode,
+                    isGoldCheck = shadowRaid.belgardin.isGoldCheck
+                )
+            ),
+            event = listOf(
+                original.event[0].copy(
+                    phases = listOf(
+                        original.event[0].phases[0].copy(
+                            difficulty = eventRaid.event.onePhase.level,
+                            isClear = eventRaid.eventCheck && eventRaid.event.onePhase.clearCheck,
+                            mCheck = eventRaid.eventCheck && eventRaid.event.onePhase.seeMoreCheck,
+                            isBoundSeeMore = eventRaid.event.onePhase.isBoundSeeMore
+                        )
+                    ),
+                    isCheck = eventRaid.eventCheck,
+                    isCompanionMode = eventRaid.event.isCompanionMode,
+                    isGoldCheck = eventRaid.event.isGoldCheck
+                )
+            )
+        )
+    }
+    private fun buildUpdatedRaidInfo(
+        original: RaidPhaseInfo,
+        abyssDungeon: AbyssDungeonVM,
+        shadowRaid: ShadowRaidVM,
+        eventRaid: EventRaidVM
+    ): RaidPhaseInfo {
+        return original.copy(
+            eventPhase = if (!eventRaid.eventCheck) 0 else original.eventPhase,
+            eventTotalGold = if (!eventRaid.eventCheck) 0 else original.eventTotalGold,
+            cathedralPhase = if (!abyssDungeon.cathedralCheck) 0 else original.cathedralPhase,
+            cathedralTotalGold = if (!abyssDungeon.cathedralCheck) 0 else original.cathedralTotalGold,
+            belgardinPhase = if (!shadowRaid.belgardinCheck) 0 else original.belgardinPhase,
+            belgardinTotalGold = if (!shadowRaid.belgardinCheck) 0 else original.belgardinTotalGold,
+            sercaPhase = if (!shadowRaid.sercaCheck) 0 else original.sercaPhase,
+            sercaTotalGold = if (!shadowRaid.sercaCheck) 0 else original.sercaTotalGold,
+        )
+    }
+    private fun calculateWeeklyGoals(
+        abyssDungeon: AbyssDungeonVM,
+        shadowRaid: ShadowRaidVM,
+        eventRaid: EventRaidVM
+    ): Pair<Int, Int> {
+        val cathedralT = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) abyssDungeon.cathedral.tradeableGold else 0
+        val cathedralB = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) abyssDungeon.cathedral.boundGold else 0
+        val sercaT = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.tradeableGold else 0
+        val sercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) shadowRaid.serca.boundGold else 0
+        val belgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.tradeableGold else 0
+        val belgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) shadowRaid.belgardin.boundGold else 0
+        val eventT = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.tradeableGold else 0
+        val eventB = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck) eventRaid.event.boundGold else 0
+        return Pair(cathedralT + sercaT + belgardinT + eventT, cathedralB + sercaB + belgardinB + eventB)
+    }
+    private fun calculateEarnedRaidGolds(
+        raidInfo: RaidPhaseInfo,
+        abyssDungeon: AbyssDungeonVM,
+        shadowRaid: ShadowRaidVM,
+        eventRaid: EventRaidVM
+    ): Pair<Int, Int> {
+        val earnedCathedralT = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) {
+            when (raidInfo.cathedralPhase) {
+                1 -> abyssDungeon.cathedral.onePhase.tradeableGold
+                2 -> abyssDungeon.cathedral.tradeableGold
+                else -> 0
             }
-        }
+        } else 0
+        val earnedCathedralB = if (abyssDungeon.cathedralCheck && abyssDungeon.cathedral.isGoldCheck) {
+            when (raidInfo.cathedralPhase) {
+                1 -> abyssDungeon.cathedral.onePhase.boundGold
+                2 -> abyssDungeon.cathedral.boundGold
+                else -> 0
+            }
+        } else 0
+        val earnedSercaT = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) {
+            when (raidInfo.sercaPhase) {
+                1 -> shadowRaid.serca.onePhase.tradeableGold
+                2 -> shadowRaid.serca.tradeableGold
+                else -> 0
+            }
+        } else 0
+        val earnedSercaB = if (shadowRaid.sercaCheck && shadowRaid.serca.isGoldCheck) {
+            when (raidInfo.sercaPhase) {
+                1 -> shadowRaid.serca.onePhase.boundGold
+                2 -> shadowRaid.serca.boundGold
+                else -> 0
+            }
+        } else 0
+        val earnedBelgardinT = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) {
+            when (raidInfo.belgardinPhase) {
+                1 -> shadowRaid.belgardin.onePhase.tradeableGold
+                2 -> shadowRaid.belgardin.tradeableGold
+                else -> 0
+            }
+        } else 0
+        val earnedBelgardinB = if (shadowRaid.belgardinCheck && shadowRaid.belgardin.isGoldCheck) {
+            when (raidInfo.belgardinPhase) {
+                1 -> shadowRaid.belgardin.onePhase.boundGold
+                2 -> shadowRaid.belgardin.boundGold
+                else -> 0
+            }
+        } else 0
+        val earnedEventT = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck && raidInfo.eventPhase == 1) {
+            eventRaid.event.onePhase.tradeableGold
+        } else 0
+        val earnedEventB = if (Raid.IS_EVENT_RAID_OPEN && eventRaid.eventCheck && eventRaid.event.isGoldCheck && raidInfo.eventPhase == 1) {
+            eventRaid.event.onePhase.boundGold
+        } else 0
+        return Pair(
+            earnedCathedralT + earnedSercaT + earnedBelgardinT + earnedEventT,
+            earnedCathedralB + earnedSercaB + earnedBelgardinB + earnedEventB
+        )
     }
 }
