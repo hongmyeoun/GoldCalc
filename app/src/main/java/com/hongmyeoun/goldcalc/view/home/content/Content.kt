@@ -31,6 +31,7 @@ import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
 import com.hongmyeoun.goldcalc.navigation.Screen
 import com.hongmyeoun.goldcalc.ui.theme.ImageBG
+import com.hongmyeoun.goldcalc.viewModel.home.HomeVM
 
 @Composable
 fun HomeContent(
@@ -39,7 +40,8 @@ fun HomeContent(
     characterRepository: CharacterRepository,
     navController: NavHostController,
     isLoading: Boolean,
-    isListView: Boolean
+    isListView: Boolean,
+    viewModel: HomeVM
 ) {
     if (isListView) {
         ListContent(
@@ -47,7 +49,8 @@ fun HomeContent(
             characterList = characterList,
             characterRepository = characterRepository,
             navController = navController,
-            isLoading = isLoading
+            isLoading = isLoading,
+            viewModel = viewModel
         )
 
         ListFloatingButton(
@@ -64,7 +67,8 @@ fun HomeContent(
             characterRepository = characterRepository,
             navController = navController,
             isLoading = isLoading,
-            nowRotate = { nowRotated = it }
+            nowRotate = { nowRotated = it },
+            viewModel = viewModel
         )
 
         if (!nowRotated) {

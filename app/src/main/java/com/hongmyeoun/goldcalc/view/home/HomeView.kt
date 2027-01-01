@@ -48,6 +48,10 @@ fun HomeView(
         mutableStateOf(viewOption)
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.refreshExpedition()
+    }
+
     LaunchedEffect(isListView) {
         sharedPref?.edit()?.putBoolean("viewoption", isListView)?.apply()
     }
@@ -72,7 +76,8 @@ fun HomeView(
             characterRepository = characterRepository,
             navController = navController,
             isLoading = isLoading,
-            isListView = isListView
+            isListView = isListView,
+            viewModel = viewModel
         )
     }
 }

@@ -5,6 +5,9 @@ import androidx.compose.ui.util.fastSumBy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongmyeoun.goldcalc.model.constants.viewConst.SnackbarMessage
+import com.hongmyeoun.goldcalc.model.homework.MarketPriceStorage
+import com.hongmyeoun.goldcalc.model.homework.WeeklyEtcRewards
+import com.hongmyeoun.goldcalc.model.lostArkApi.ItemPriceInfo
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
 import com.hongmyeoun.goldcalc.model.roomDB.character.RaidPhaseInfo
@@ -16,10 +19,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.absoluteValue
+import kotlin.math.ceil
 
 @HiltViewModel
 class HomeVM @Inject constructor(
     val characterRepository: CharacterRepository,
+    val marketPriceStorage: MarketPriceStorage,
 ) : ViewModel() {
     private val _characters = MutableStateFlow<List<Character>>(emptyList())
     val characters: StateFlow<List<Character>> = _characters
@@ -41,6 +46,113 @@ class HomeVM @Inject constructor(
         viewModelScope.launch {
             delay(1000)
             _isLoading.value = false
+        }
+    }
+
+    // 원정대 주간 수입 관련 상태
+    private val _expeditionSetting = MutableStateFlow(marketPriceStorage.loadExpeditionEtcSetting())
+    val expeditionSetting: StateFlow<MarketPriceStorage.ExpeditionEtcSetting> = _expeditionSetting
+
+    private val _expeditionTargetGold = MutableStateFlow(0)
+    val expeditionTargetGold: StateFlow<Int> = _expeditionTargetGold
+
+    private val _expeditionEarnedGold = MutableStateFlow(0)
+    val expeditionEarnedGold: StateFlow<Int> = _expeditionEarnedGold
+
+    fun refreshExpedition() {
+        val setting = marketPriceStorage.loadExpeditionEtcSetting()
+        _expeditionSetting.value = setting
+
+        val prices = marketPriceStorage.loadPrices()
+        val gemPrice = prices["1레벨 광휘의 보석"]?.price ?: 0
+
+        val advTargetGold = setting.adventureDays * WeeklyEtcRewards.ADVENTURE_ISLAND_GEMS_PER_DAY * gemPrice
+        val wbTargetGold = if (setting.isWorldBossChecked) WeeklyEtcRewards.calculateWorldBossGold(setting.worldBossTier, prices) else 0
+
+        val customEnergy = setting.customEnergyStr.toIntOrNull() ?: 0
+        val targetStones = if (customEnergy > 0) {
+            (customEnergy * 0.2).toInt()
+        } else {
+            setting.lifeDays * WeeklyEtcRewards.LIFE_STONES_PER_4000_ENERGY
+        }
+        val lifeTargetGold = calculateLifeGoldForStones(targetStones, setting.salesMode, setting.selectedRecipeName, prices)
+
+        _expeditionTargetGold.value = advTargetGold + wbTargetGold + maxOf(0, lifeTargetGold)
+
+        val advEarnedGold = setting.clearedAdventureDays * WeeklyEtcRewards.ADVENTURE_ISLAND_GEMS_PER_DAY * gemPrice
+        val wbEarnedGold = if (setting.isWorldBossCleared) WeeklyEtcRewards.calculateWorldBossGold(setting.worldBossTier, prices) else 0
+
+        val earnedStones = if (customEnergy > 0) {
+            if (setting.isCustomLifeCleared) (customEnergy * 0.2).toInt() else 0
+        } else if (setting.lifeDays > 0) {
+            (setting.clearedLifeDays * WeeklyEtcRewards.LIFE_STONES_PER_4000_ENERGY)
+        } else {
+            0
+        }
+        val lifeEarnedGold = calculateLifeGoldForStones(earnedStones, setting.salesMode, setting.selectedRecipeName, prices)
+
+        _expeditionEarnedGold.value = advEarnedGold + wbEarnedGold + maxOf(0, lifeEarnedGold)
+
+        recalculateTotals(_characters.value)
+    }
+
+    private fun calculateLifeGoldForStones(stones: Int, salesMode: String, recipeName: String?, prices: Map<String, ItemPriceInfo>): Int {
+        val rawStonePrice = prices["생명의 결정"]?.price ?: 0
+        val feeReduction = marketPriceStorage.getFeeReduction()
+        val greatSuccess = marketPriceStorage.getGreatSuccess()
+
+        return if (salesMode == "직접") {
+            val bundles = stones / 100.0
+            val feePerBundle = if (rawStonePrice <= 1) 0.0 else ceil(rawStonePrice * 0.05)
+            (bundles * (rawStonePrice - feePerBundle)).toInt()
+        } else {
+            val recipe = WeeklyEtcRewards.DEFAULT_RECIPES.find { it.name == recipeName }
+            val profitResults = WeeklyEtcRewards.calculateProfits(prices, feeReduction, greatSuccess)
+            val profitRes = profitResults.find { it.recipe.name == recipeName }
+            if (recipe != null && profitRes != null) {
+                val batches = stones.toDouble() / recipe.stonesNeeded.toDouble()
+                val subItemCost = if (recipe.subItemName != null && recipe.subItemCount > 0) {
+                    (prices[recipe.subItemName]?.price ?: 0) * recipe.subItemCount
+                } else 0
+                val actualGoldSpentPerBatch = subItemCost + (recipe.baseFee * (1.0 - feeReduction / 100.0))
+                (batches * (profitRes.expectedYield * profitRes.netSellingPrice - actualGoldSpentPerBatch)).toInt()
+            } else {
+                val bundles = stones / 100.0
+                val feePerBundle = if (rawStonePrice <= 1) 0.0 else ceil(rawStonePrice * 0.05)
+                (bundles * (rawStonePrice - feePerBundle)).toInt()
+            }
+        }
+    }
+
+    fun onExpeditionAdventureClick() {
+        val setting = marketPriceStorage.loadExpeditionEtcSetting()
+        if (setting.adventureDays > 0) {
+            val nextCleared = (setting.clearedAdventureDays + 1) % (setting.adventureDays + 1)
+            marketPriceStorage.saveExpeditionEtcSetting(setting.copy(clearedAdventureDays = nextCleared))
+            refreshExpedition()
+        }
+    }
+
+    fun onExpeditionWorldBossClick() {
+        val setting = marketPriceStorage.loadExpeditionEtcSetting()
+        if (setting.isWorldBossChecked) {
+            val nextCleared = !setting.isWorldBossCleared
+            marketPriceStorage.saveExpeditionEtcSetting(setting.copy(isWorldBossCleared = nextCleared))
+            refreshExpedition()
+        }
+    }
+
+    fun onExpeditionLifeClick() {
+        val setting = marketPriceStorage.loadExpeditionEtcSetting()
+        val customEnergy = setting.customEnergyStr.toIntOrNull() ?: 0
+        if (customEnergy > 0) {
+            val nextCleared = !setting.isCustomLifeCleared
+            marketPriceStorage.saveExpeditionEtcSetting(setting.copy(isCustomLifeCleared = nextCleared))
+            refreshExpedition()
+        } else if (setting.lifeDays > 0) {
+            val nextCleared = (setting.clearedLifeDays + 1) % (setting.lifeDays + 1)
+            marketPriceStorage.saveExpeditionEtcSetting(setting.copy(clearedLifeDays = nextCleared))
+            refreshExpedition()
         }
     }
 
@@ -68,20 +180,30 @@ class HomeVM @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             characterRepository.getAll().collect { list ->
                 _characters.value = list
-
-                val extraGold = list.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) - (it.minusGold.toIntOrNull() ?: 0) }
-                val boundExtraGold = list.fastSumBy { (it.boundPlusGold.toIntOrNull() ?: 0) - (it.boundMinusGold.toIntOrNull() ?: 0) }
-                _totalWeeklyEarnGold.value = list.fastSumBy { it.earnGold } + extraGold
-                _totalWeeklyBoundEarnGold.value = list.fastSumBy { it.boundEarnGold } + boundExtraGold
-
-                initProgressBar(list, extraGold)
+                refreshExpedition()
             }
         }
     }
 
+    private fun recalculateTotals(characterList: List<Character>) {
+        val extraGold = characterList.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) - (it.minusGold.toIntOrNull() ?: 0) }
+        val boundExtraGold = characterList.fastSumBy { (it.boundPlusGold.toIntOrNull() ?: 0) - (it.boundMinusGold.toIntOrNull() ?: 0) }
+        
+        val characterEarnGold = characterList.fastSumBy { it.earnGold }
+        val expeditionEarned = _expeditionEarnedGold.value
+
+        _totalWeeklyEarnGold.value = characterEarnGold + extraGold + expeditionEarned
+        _totalWeeklyBoundEarnGold.value = characterList.fastSumBy { it.boundEarnGold } + boundExtraGold
+
+        initProgressBar(characterList, extraGold)
+    }
+
     private fun initProgressBar(characterList: List<Character>, extraGold: Int) {
+        val characterMaxGold = characterList.fastSumBy { it.weeklyGold }
+        val expeditionTarget = _expeditionTargetGold.value
+
         // 유통 골드 목표 및 잔여 계산
-        _maxGold.value = characterList.fastSumBy { it.weeklyGold }
+        _maxGold.value = characterMaxGold + expeditionTarget
         _remainGold.value = _maxGold.value - _totalWeeklyEarnGold.value
 
         // 귀속 골드 목표 및 잔여 계산
@@ -90,7 +212,7 @@ class HomeVM @Inject constructor(
 
         // 진행률 프로그레스 바 (유통 골드 기준)
         val totalGold = _maxGold.value + extraGold.absoluteValue
-        _progressPercentage.value = if (_maxGold.value != 0) 1 - (_remainGold.value.toFloat() / totalGold) else 0.0f
+        _progressPercentage.value = if (_maxGold.value != 0) 1 - (_remainGold.value.toFloat() / totalGold).coerceIn(0f, 1f) else 0.0f
     }
 
     private val _progressPercentage = MutableStateFlow(0.0f)
@@ -126,12 +248,25 @@ class HomeVM @Inject constructor(
                 it.copy(
                     earnGold = 0,
                     boundEarnGold = 0, // 초기화 시 귀속 획득 골드도 0으로 리셋
-                    raidPhaseInfo = RaidPhaseInfo()
+                    raidPhaseInfo = RaidPhaseInfo(),
+                    etcSetting = it.etcSetting.copy(isGuardianCleared = false)
                 )
             }
             characterRepository.updateAll(resetData)
+
+            val expSetting = marketPriceStorage.loadExpeditionEtcSetting()
+            marketPriceStorage.saveExpeditionEtcSetting(
+                expSetting.copy(
+                    clearedAdventureDays = 0,
+                    isWorldBossCleared = false,
+                    clearedLifeDays = 0,
+                    isCustomLifeCleared = false
+                )
+            )
+
             _isLoading.value = true
             mainScreenloading()
+            refreshExpedition()
         }
     }
 

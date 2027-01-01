@@ -99,6 +99,8 @@ data class Phase(
 
 data class EtcSetting(
     val guardianStage: Int = 0,
+    val isGuardianCheck: Boolean = false,
+    val isGuardianCleared: Boolean = false,
     val adventureDays: Int = 0,
     val worldBossTier: Int = 1,
     val isWorldBossChecked: Boolean = false,

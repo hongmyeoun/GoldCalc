@@ -9,7 +9,9 @@ import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.homework.AbyssDungeonModel
 import com.hongmyeoun.goldcalc.model.homework.EventRaidModel
+import com.hongmyeoun.goldcalc.model.homework.MarketPriceStorage
 import com.hongmyeoun.goldcalc.model.homework.ShadowRaidModel
+import com.hongmyeoun.goldcalc.model.homework.WeeklyEtcRewards
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
 import com.hongmyeoun.goldcalc.model.roomDB.character.CheckList
@@ -24,6 +26,7 @@ import kotlin.math.absoluteValue
 
 class HomeContentVM @Inject constructor(
     private val characterRepository: CharacterRepository,
+    private val marketPriceStorage: MarketPriceStorage,
     private val charName: String
 ) : ViewModel() {
     private val _character = MutableStateFlow(Character())
@@ -74,6 +77,15 @@ class HomeContentVM @Inject constructor(
         getCharacter()
     }
 
+    private fun getGuardianGold(character: Character): Int {
+        val stage = character.etcSetting.guardianStage
+        if (stage <= 0 || !character.etcSetting.isGuardianCheck) return 0
+        val gems = WeeklyEtcRewards.GUARDIAN_FRONTIER_GEMS.getOrElse(stage) { 0 }
+        val prices = marketPriceStorage.loadPrices()
+        val gemPrice = prices["1레벨 광휘의 보석"]?.price ?: 0
+        return gems * gemPrice
+    }
+
     // 순수 레이드 유통 골드 합계 반환
     private fun calcRaidTradeableSum(): Int {
         return _cathedralTG.value + _sercaTG.value + _belgardinTG.value + _eventTG.value
@@ -82,8 +94,10 @@ class HomeContentVM @Inject constructor(
     private fun calcTotalGold() {
         val raidTradeable = calcRaidTradeableSum()
         val char = _character.value
+        val guardianEarned = if (char.etcSetting.isGuardianCleared) getGuardianGold(char) else 0
+
         _extraGold.value = (char.plusGold.toIntOrNull() ?: 0) - (char.minusGold.toIntOrNull() ?: 0)
-        _totalGold.value = raidTradeable + _extraGold.value
+        _totalGold.value = raidTradeable + guardianEarned + _extraGold.value
 
         val boundExtra = (char.boundPlusGold.toIntOrNull() ?: 0) - (char.boundMinusGold.toIntOrNull() ?: 0)
         _totalBoundGold.value = char.boundEarnGold + boundExtra
@@ -223,7 +237,9 @@ class HomeContentVM @Inject constructor(
 
         _extraGold.value =
             (character.plusGold.toIntOrNull() ?: 0) - (character.minusGold.toIntOrNull() ?: 0)
-        _totalGold.value = character.earnGold + _extraGold.value
+
+        val guardianEarned = if (character.etcSetting.isGuardianCleared) getGuardianGold(character) else 0
+        _totalGold.value = calcRaidTradeableSum() + guardianEarned + _extraGold.value
 
         val boundExtra = (character.boundPlusGold.toIntOrNull() ?: 0) - (character.boundMinusGold.toIntOrNull() ?: 0)
         _totalBoundGold.value = character.boundEarnGold + boundExtra
@@ -253,6 +269,27 @@ class HomeContentVM @Inject constructor(
         return phase
     }
 
+    fun onGuardianFrontierClick() {
+        val char = _character.value
+        val newCleared = !char.etcSetting.isGuardianCleared
+        val newEtcSetting = char.etcSetting.copy(isGuardianCleared = newCleared)
+
+        val guardianEarned = if (newCleared) getGuardianGold(char) else 0
+        val raidSum = calcRaidTradeableSum()
+        val totalEarn = raidSum + guardianEarned
+
+        val updatedChar = char.copy(
+            etcSetting = newEtcSetting,
+            earnGold = totalEarn
+        )
+        _character.value = updatedChar
+        calcTotalGold()
+
+        viewModelScope.launch(Dispatchers.IO) {
+            characterRepository.update(updatedChar)
+        }
+    }
+
     fun sercaGoldCalc(nowPhase: Int) {
         val serca = _sdModel.value.serca
         _sercaTG.value = if (serca.isGoldCheck) {
@@ -273,8 +310,12 @@ class HomeContentVM @Inject constructor(
         calcTotalGold()
 
         viewModelScope.launch(Dispatchers.IO) {
+            val raidSum = calcRaidTradeableSum()
+            val guardianEarned = if (_character.value.etcSetting.isGuardianCleared) getGuardianGold(_character.value) else 0
+            val totalEarn = raidSum + guardianEarned
+
             val update = _character.value.copy(
-                earnGold = calcRaidTradeableSum(),
+                earnGold = totalEarn,
                 boundEarnGold = _totalBoundGold.value,
                 raidPhaseInfo = _character.value.raidPhaseInfo.copy(
                     sercaPhase = nowPhase,
@@ -305,8 +346,12 @@ class HomeContentVM @Inject constructor(
         calcTotalGold()
 
         viewModelScope.launch(Dispatchers.IO) {
+            val raidSum = calcRaidTradeableSum()
+            val guardianEarned = if (_character.value.etcSetting.isGuardianCleared) getGuardianGold(_character.value) else 0
+            val totalEarn = raidSum + guardianEarned
+
             val update = _character.value.copy(
-                earnGold = calcRaidTradeableSum(),
+                earnGold = totalEarn,
                 boundEarnGold = _totalBoundGold.value,
                 raidPhaseInfo = _character.value.raidPhaseInfo.copy(
                     belgardinPhase = nowPhase,
@@ -337,8 +382,12 @@ class HomeContentVM @Inject constructor(
         calcTotalGold()
 
         viewModelScope.launch(Dispatchers.IO) {
+            val raidSum = calcRaidTradeableSum()
+            val guardianEarned = if (_character.value.etcSetting.isGuardianCleared) getGuardianGold(_character.value) else 0
+            val totalEarn = raidSum + guardianEarned
+
             val update = _character.value.copy(
-                earnGold = calcRaidTradeableSum(),
+                earnGold = totalEarn,
                 boundEarnGold = _totalBoundGold.value,
                 raidPhaseInfo = _character.value.raidPhaseInfo.copy(
                     cathedralPhase = nowPhase,
@@ -357,8 +406,12 @@ class HomeContentVM @Inject constructor(
         calcTotalGold()
 
         viewModelScope.launch(Dispatchers.IO) {
+            val raidSum = calcRaidTradeableSum()
+            val guardianEarned = if (_character.value.etcSetting.isGuardianCleared) getGuardianGold(_character.value) else 0
+            val totalEarn = raidSum + guardianEarned
+
             val update = _character.value.copy(
-                earnGold = calcRaidTradeableSum(),
+                earnGold = totalEarn,
                 boundEarnGold = _totalBoundGold.value,
                 raidPhaseInfo = _character.value.raidPhaseInfo.copy(
                     eventPhase = nowPhase,

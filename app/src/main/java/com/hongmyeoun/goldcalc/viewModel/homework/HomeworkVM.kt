@@ -68,6 +68,8 @@ class HomeworkVM @Inject constructor(
     // ETC 계산기 입력 상태
     var guardianStage by mutableStateOf(0)
         private set
+    var isGuardianCheck by mutableStateOf(false)
+        private set
     var adventureDays by mutableStateOf(0)
         private set
     var lifeDays by mutableStateOf(0)
@@ -105,22 +107,9 @@ class HomeworkVM @Inject constructor(
             }
         }
 
-    // 원정대 공통 수익 (모험의 섬 + 월드보스 + 생활)
-    val expeditionSharedGold: Int
-        get() = adventureGold + worldBossGold + maxOf(0, lifeGold)
-
-    // 현재 캐릭터 최종 반영 골드 = 캐릭터 개별(가디언 프론티어) + 원정대 공통 수익
+    // 현재 캐릭터 최종 반영 골드 = 캐릭터 개별(가디언 프론티어)
     val totalCalculatedTradeable: Int
-        get() = if (isMainExpeditionCharacter) {
-            guardianGold + expeditionSharedGold
-        } else {
-            guardianGold
-        }
-
-    val expeditionOwnerCharName: String
-        get() = marketPriceStorage.loadExpeditionEtcSetting().ownerCharName
-
-
+        get() = guardianGold
 
     // 영지 제작 이익률 및 선택된 레시피 파생 상태
     val profitResults by derivedStateOf {
@@ -187,12 +176,14 @@ class HomeworkVM @Inject constructor(
     val worldBossTierRangeText: String
         get() = WeeklyEtcRewards.getWorldBossTierRangeText(worldBossTier)
 
-    // HomeworkVM.kt 프로퍼티 추가
     var highestCombatPowerCharName by mutableStateOf("")
         private set
 
     val isMainExpeditionCharacter: Boolean
         get() = highestCombatPowerCharName.isEmpty() || _character.value?.name == highestCombatPowerCharName
+
+    val expeditionSharedGold: Int
+        get() = adventureGold + worldBossGold + maxOf(0, lifeGold)
 
 
     // ETC 탭 사용자 이벤트 핸들러
@@ -214,8 +205,15 @@ class HomeworkVM @Inject constructor(
         }
     }
 
+    fun updateGuardianCheck(checked: Boolean) {
+        isGuardianCheck = checked
+    }
+
     fun updateGuardianStage(delta: Int) {
         guardianStage = (guardianStage + delta).coerceIn(0, 15)
+        if (guardianStage == 0) {
+            isGuardianCheck = false
+        }
     }
 
     fun updateAdventureDays(delta: Int) {
@@ -320,6 +318,7 @@ class HomeworkVM @Inject constructor(
 
         // 1. 캐릭터 개별 설정 로드 (가디언 프론티어)
         guardianStage = character.etcSetting.guardianStage
+        isGuardianCheck = if (guardianStage == 0) false else character.etcSetting.isGuardianCheck
 
         // 2. 원정대 공통 설정 로드 (모험의 섬, 월드보스, 생활)
         val exp = marketPriceStorage.loadExpeditionEtcSetting()
@@ -328,19 +327,6 @@ class HomeworkVM @Inject constructor(
         customEnergyStr = exp.customEnergyStr
         salesMode = exp.salesMode
         selectedRecipeName = exp.selectedRecipeName
-
-        // 원정대 전체 캐릭터 중 최고 전투력을 기준으로 월드보스 초기 단계 계산
-        worldBossTier = if (!exp.isWorldBossChecked && exp.worldBossTier == 1) {
-            val allChars = characterRepository.getAll().first()
-            val maxCombatPowerChar = allChars.maxByOrNull {
-                it.combatPower.replace(",", "").toDoubleOrNull() ?: 0.0
-            }
-            val highestCpStr = maxCombatPowerChar?.combatPower ?: character.combatPower
-            WeeklyEtcRewards.getDefaultWorldBossTier(highestCpStr)
-        } else {
-            exp.worldBossTier
-        }
-        isWorldBossChecked = exp.isWorldBossChecked
 
         // 원정대 전체 캐릭터 중 최고 전투력 캐릭터 판별
         val allChars = characterRepository.getAll().first()
@@ -386,10 +372,7 @@ class HomeworkVM @Inject constructor(
         etcGold = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
     }
     var totalGold by mutableStateOf(0)
-    fun updateTotalGold(ad: Int, sd: Int, ev: Int) {
-        calcETCGold()
-        totalGold = ad + sd + ev + etcGold
-    }
+
     fun updateTotalGold(
         adTradeable: Int, adBound: Int,
         sdTradeable: Int, sdBound: Int,
@@ -398,10 +381,16 @@ class HomeworkVM @Inject constructor(
         calcETCGold()
         val tradeableExtra = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
         val boundExtra = (boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)
-        afterTradeableGold = adTradeable + sdTradeable + evTradeable + tradeableExtra
+
+        // 레이드와 동일하게 '할 것 체크(isGuardianCheck)'가 켜져 있으면 하단 바 '변경 후' 골드에 즉시 합산!
+        val guardianPlanned = if (guardianStage > 0 && isGuardianCheck) guardianGold else 0
+
+        afterTradeableGold = adTradeable + sdTradeable + evTradeable + guardianPlanned + tradeableExtra
         afterBoundGold = adBound + sdBound + evBound + boundExtra
         totalGold = afterTradeableGold + afterBoundGold
     }
+
+
     var expanded by mutableStateOf(false)
     fun expand() { expanded = true }
     fun close() { expanded = false }
@@ -451,32 +440,40 @@ class HomeworkVM @Inject constructor(
         val updatedRaidInfo = buildUpdatedRaidInfo(originalCharacter.raidPhaseInfo, abyssDungeon, shadowRaid, eventRaid)
         val (weeklyTradeable, weeklyBound) = calculateWeeklyGoals(abyssDungeon, shadowRaid, eventRaid)
         val (earnedRaidTradeable, earnedRaidBound) = calculateEarnedRaidGolds(updatedRaidInfo, abyssDungeon, shadowRaid, eventRaid)
+
+        val isGuardActive = guardianStage > 0 && isGuardianCheck
+        val guardianGoldVal = if (isGuardActive) guardianGold else 0
+        val isCleared = if (!isGuardActive) false else originalCharacter.etcSetting.isGuardianCleared
+        val guardianEarnedVal = if (isCleared) guardianGoldVal else 0
+
         val tradeableExtra = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
         val boundExtra = (boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)
         val updatedCharacter = originalCharacter.copy(
-            weeklyGold = weeklyTradeable,
+            weeklyGold = weeklyTradeable + guardianGoldVal,
             boundWeeklyGold = weeklyBound,
             plusGold = plusGold.ifEmpty { "0" },
             minusGold = minusGold.ifEmpty { "0" },
             boundPlusGold = boundPlusGold.ifEmpty { "0" },
             boundMinusGold = boundMinusGold.ifEmpty { "0" },
-            earnGold = earnedRaidTradeable + tradeableExtra,
+            earnGold = earnedRaidTradeable + guardianEarnedVal + tradeableExtra,
             boundEarnGold = earnedRaidBound + boundExtra,
             checkList = updatedCheckList,
             raidPhaseInfo = updatedRaidInfo,
             etcSetting = EtcSetting(
                 guardianStage = guardianStage,
+                isGuardianCheck = isGuardActive,
+                isGuardianCleared = isCleared,
                 adventureDays = adventureDays,
+                worldBossTier = worldBossTier,
+                isWorldBossChecked = isWorldBossChecked,
                 lifeDays = lifeDays,
                 customEnergyStr = customEnergyStr,
                 salesMode = salesMode,
-                selectedRecipeName = selectedRecipeName,
-                worldBossTier = worldBossTier,
-                isWorldBossChecked = isWorldBossChecked,
+                selectedRecipeName = selectedRecipeName
             )
         )
-        // onDoneClick() 내부에 추가 (유저가 '반영' 버튼을 안 누르고 바로 '완료'를 눌러도 원정대 설정 유지)
-        val currentOwner = marketPriceStorage.loadExpeditionEtcSetting().ownerCharName
+
+        val prevExp = marketPriceStorage.loadExpeditionEtcSetting()
         marketPriceStorage.saveExpeditionEtcSetting(
             MarketPriceStorage.ExpeditionEtcSetting(
                 adventureDays = adventureDays,
@@ -486,83 +483,16 @@ class HomeworkVM @Inject constructor(
                 customEnergyStr = customEnergyStr,
                 salesMode = salesMode,
                 selectedRecipeName = selectedRecipeName,
-                ownerCharName = currentOwner
+                clearedAdventureDays = prevExp.clearedAdventureDays.coerceAtMost(adventureDays),
+                isWorldBossCleared = prevExp.isWorldBossCleared,
+                clearedLifeDays = prevExp.clearedLifeDays.coerceAtMost(lifeDays),
+                isCustomLifeCleared = prevExp.isCustomLifeCleared
             )
         )
 
         viewModelScope.launch(Dispatchers.IO) {
-            val prevSetting = marketPriceStorage.loadExpeditionEtcSetting()
-            val prevOwner = prevSetting.ownerCharName
-            val currentCharName = updatedCharacter.name
-
-            // 1. 기존에 다른 캐릭터가 원정대 공통 골드를 보유하고 있었다면 해당 캐릭터에서 원정대 수익 차감
-            if (prevOwner.isNotEmpty() && prevOwner != currentCharName) {
-                val prevSharedGold = calcSavedExpeditionGold(prevSetting)
-                if (prevSharedGold > 0) {
-                    val allChars = characterRepository.getAll().first()
-                    allChars.find { it.name == prevOwner }?.let { prevChar ->
-                        val cleanedPlus = ((prevChar.plusGold.toIntOrNull() ?: 0) - prevSharedGold).coerceAtLeast(0)
-                        val cleanedEarn = (prevChar.earnGold - prevSharedGold).coerceAtLeast(0)
-                        characterRepository.update(
-                            prevChar.copy(
-                                plusGold = cleanedPlus.toString(),
-                                earnGold = cleanedEarn
-                            )
-                        )
-                    }
-                }
-            }
-
-            // 2. 원정대 공통 설정 및 소유 캐릭터 확정 저장
-            marketPriceStorage.saveExpeditionEtcSetting(
-                MarketPriceStorage.ExpeditionEtcSetting(
-                    adventureDays = adventureDays,
-                    worldBossTier = worldBossTier,
-                    isWorldBossChecked = isWorldBossChecked,
-                    lifeDays = lifeDays,
-                    customEnergyStr = customEnergyStr,
-                    salesMode = salesMode,
-                    selectedRecipeName = selectedRecipeName,
-                    ownerCharName = currentCharName
-                )
-            )
-
-            // 3. 현재 캐릭터 DB 저장
             characterRepository.update(updatedCharacter)
         }
-    }
-
-    private fun calcSavedExpeditionGold(setting: MarketPriceStorage.ExpeditionEtcSetting): Int {
-        val adv = setting.adventureDays * WeeklyEtcRewards.ADVENTURE_ISLAND_GEMS_PER_DAY * gemPrice
-        val wb = if (setting.isWorldBossChecked) {
-            WeeklyEtcRewards.calculateWorldBossGold(setting.worldBossTier, marketPrices)
-        } else 0
-
-        val customE = setting.customEnergyStr.toIntOrNull() ?: 0
-        val stones = if (customE > 0) {
-            (customE * 0.2).toInt()
-        } else {
-            setting.lifeDays * WeeklyEtcRewards.LIFE_STONES_PER_4000_ENERGY
-        }
-
-        val life = if (setting.salesMode == "직접") {
-            val bundles = stones / 100.0
-            val fee = if (rawStonePrice <= 1) 0.0 else ceil(rawStonePrice * 0.05)
-            (bundles * (rawStonePrice - fee)).toInt()
-        } else {
-            val recipe = WeeklyEtcRewards.DEFAULT_RECIPES.find { it.name == setting.selectedRecipeName }
-            val profitRes = profitResults.find { it.recipe.name == setting.selectedRecipeName }
-            if (recipe != null && profitRes != null) {
-                val batches = stones.toDouble() / recipe.stonesNeeded.toDouble()
-                val subCost = if (recipe.subItemName != null && recipe.subItemCount > 0) {
-                    (marketPrices[recipe.subItemName]?.price ?: 0) * recipe.subItemCount
-                } else 0
-                val spent = subCost + (recipe.baseFee * (1.0 - feeReduction / 100.0))
-                (batches * (profitRes.expectedYield * profitRes.netSellingPrice - spent)).toInt().coerceAtLeast(0)
-            } else 0
-        }
-
-        return adv + wb + maxOf(0, life)
     }
 
 

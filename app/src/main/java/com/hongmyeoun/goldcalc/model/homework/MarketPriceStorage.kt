@@ -68,7 +68,10 @@ class MarketPriceStorage @Inject constructor(
         val customEnergyStr: String = "",
         val salesMode: String = "직접",
         val selectedRecipeName: String? = null,
-        val ownerCharName: String = "" // 원정대 공통 골드를 적용받은 캐릭터명 (중복 합산 방지)
+        val clearedAdventureDays: Int = 0,
+        val isWorldBossCleared: Boolean = false,
+        val clearedLifeDays: Int = 0,
+        val isCustomLifeCleared: Boolean = false
     )
 
     fun saveExpeditionEtcSetting(setting: ExpeditionEtcSetting) {
@@ -80,20 +83,31 @@ class MarketPriceStorage @Inject constructor(
             .putString("exp_custom_energy", setting.customEnergyStr)
             .putString("exp_sales_mode", setting.salesMode)
             .putString("exp_selected_recipe", setting.selectedRecipeName)
-            .putString("exp_owner_char", setting.ownerCharName)
+            .putInt("exp_cleared_adventure_days", setting.clearedAdventureDays)
+            .putBoolean("exp_is_wb_cleared", setting.isWorldBossCleared)
+            .putInt("exp_cleared_life_days", setting.clearedLifeDays)
+            .putBoolean("exp_is_custom_life_cleared", setting.isCustomLifeCleared)
             .apply()
     }
 
     fun loadExpeditionEtcSetting(): ExpeditionEtcSetting {
+        val adventureDays = prefs.getInt("exp_adventure_days", 0)
+        val lifeDays = prefs.getInt("exp_life_days", 0)
+        val clearedAdventureDays = prefs.getInt("exp_cleared_adventure_days", 0).coerceAtMost(adventureDays)
+        val clearedLifeDays = prefs.getInt("exp_cleared_life_days", 0).coerceAtMost(lifeDays)
+
         return ExpeditionEtcSetting(
-            adventureDays = prefs.getInt("exp_adventure_days", 0),
+            adventureDays = adventureDays,
             worldBossTier = prefs.getInt("exp_wb_tier", 1),
             isWorldBossChecked = prefs.getBoolean("exp_wb_checked", false),
-            lifeDays = prefs.getInt("exp_life_days", 0),
+            lifeDays = lifeDays,
             customEnergyStr = prefs.getString("exp_custom_energy", "") ?: "",
             salesMode = prefs.getString("exp_sales_mode", "직접") ?: "직접",
             selectedRecipeName = prefs.getString("exp_selected_recipe", null),
-            ownerCharName = prefs.getString("exp_owner_char", "") ?: ""
+            clearedAdventureDays = clearedAdventureDays,
+            isWorldBossCleared = prefs.getBoolean("exp_is_wb_cleared", false),
+            clearedLifeDays = clearedLifeDays,
+            isCustomLifeCleared = prefs.getBoolean("exp_is_custom_life_cleared", false)
         )
     }
 

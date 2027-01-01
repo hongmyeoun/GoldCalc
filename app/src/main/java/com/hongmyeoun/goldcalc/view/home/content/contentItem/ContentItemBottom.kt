@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
+import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.home.GoldContentStateVM
@@ -55,6 +56,19 @@ fun HomeworkProgress(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (character.etcSetting.guardianStage > 0 && character.etcSetting.isGuardianCheck) {
+            item {
+                GuardianFrontierProgress(
+                    enabled = viewModel.enabled,
+                    stage = character.etcSetting.guardianStage,
+                    isCleared = character.etcSetting.isGuardianCleared,
+                    isListView = isListView
+                ) {
+                    viewModel.onGuardianFrontierClick()
+                }
+            }
+        }
+
         val eventPhases = if (Raid.IS_EVENT_RAID_OPEN) character.checkList.event.getOrNull(0)?.phases else null
         if (eventPhases?.getOrNull(0)?.isClear == true) {
             item {
@@ -109,6 +123,73 @@ fun HomeworkProgress(
                     viewModel = shadowVM,
                     isListView = isListView,
                 ) { viewModel.sercaGoldCalc(it) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalGlideComposeApi::class)
+@Composable
+fun GuardianFrontierProgress(
+    enabled: Boolean,
+    stage: Int,
+    isCleared: Boolean,
+    isListView: Boolean,
+    onClicked: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(21f / 9f)
+            .clip(shape = RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled) {
+                onClicked()
+            }
+    ) {
+        GlideImage(
+            modifier = Modifier
+                .fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            model = R.drawable.event,
+            colorFilter = if (isCleared) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+            contentDescription = "가디언 프론티어"
+        )
+
+        if (isListView) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(
+                    text = "가디언 프론티어",
+                    color = Color.White,
+                    fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${stage}단계 · ${if (isCleared) "완료" else "미완료"}",
+                    color = Color.White,
+                    fontSize = 12.sp
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+            ) {
+                Text(
+                    text = "가디언 프론티어",
+                    style = titleTextStyle(color = Color.White, fontSize = 15.sp)
+                )
+
+                Text(
+                    text = "${stage}단계 · ${if (isCleared) "완료" else "미완료"}",
+                    style = titleTextStyle(color = Color.White, fontSize = 13.sp)
+                )
             }
         }
     }

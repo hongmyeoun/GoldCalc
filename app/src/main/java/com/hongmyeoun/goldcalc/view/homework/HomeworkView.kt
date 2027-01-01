@@ -101,6 +101,7 @@ private fun Homework(
         adVM.totalGold, sdVM.totalGold, eventVM.totalGold,
         viewModel.plusGold, viewModel.minusGold,
         viewModel.boundPlusGold, viewModel.boundMinusGold,
+        viewModel.guardianStage, viewModel.isGuardianCheck,
         viewModel.selectedTab,
         adVM.cathedral.isGoldCheck, sdVM.serca.isGoldCheck, sdVM.belgardin.isGoldCheck, eventVM.event.isGoldCheck
     ) {
