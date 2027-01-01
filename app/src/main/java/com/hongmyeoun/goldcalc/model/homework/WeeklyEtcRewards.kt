@@ -1,6 +1,7 @@
 package com.hongmyeoun.goldcalc.model.homework
 
 import com.hongmyeoun.goldcalc.model.lostArkApi.ItemPriceInfo
+import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import kotlin.math.ceil
 
 object WeeklyEtcRewards {
@@ -173,6 +174,38 @@ object WeeklyEtcRewards {
             8 -> "12,700 ~ 16,099"
             9 -> "16,100 ~"
             else -> ""
+        }
+    }
+
+    fun recalculateCharactersGuardianGold(
+        characters: List<Character>,
+        oldGemPrice: Int,
+        newGemPrice: Int
+    ): List<Character> {
+        if (oldGemPrice == newGemPrice || oldGemPrice <= 0) return characters
+        return characters.map { char ->
+            val stage = char.etcSetting.guardianStage
+            val isCheck = char.etcSetting.isGuardianCheck
+            if (stage > 0 && isCheck) {
+                val gems = GUARDIAN_FRONTIER_GEMS.getOrElse(stage) { 0 }
+                val oldGold = gems * oldGemPrice
+                val newGold = gems * newGemPrice
+                val deltaWeekly = newGold - oldGold
+
+                val newWeeklyGold = (char.weeklyGold + deltaWeekly).coerceAtLeast(0)
+                val newEarnGold = if (char.etcSetting.isGuardianCleared) {
+                    (char.earnGold + deltaWeekly).coerceAtLeast(0)
+                } else {
+                    char.earnGold
+                }
+
+                char.copy(
+                    weeklyGold = newWeeklyGold,
+                    earnGold = newEarnGold
+                )
+            } else {
+                char
+            }
         }
     }
 }

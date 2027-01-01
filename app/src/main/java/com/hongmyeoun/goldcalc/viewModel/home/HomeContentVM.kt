@@ -77,7 +77,7 @@ class HomeContentVM @Inject constructor(
         getCharacter()
     }
 
-    private fun getGuardianGold(character: Character): Int {
+    fun getGuardianGold(character: Character): Int {
         val stage = character.etcSetting.guardianStage
         if (stage <= 0 || !character.etcSetting.isGuardianCheck) return 0
         val gems = WeeklyEtcRewards.GUARDIAN_FRONTIER_GEMS.getOrElse(stage) { 0 }

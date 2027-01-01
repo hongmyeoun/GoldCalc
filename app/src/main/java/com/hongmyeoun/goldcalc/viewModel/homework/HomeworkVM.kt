@@ -189,12 +189,28 @@ class HomeworkVM @Inject constructor(
     // ETC 탭 사용자 이벤트 핸들러
     fun refreshMarketPrices() {
         if (isRefreshingPrices) return
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             isRefreshingPrices = true
             try {
+                val oldPrices = marketPriceStorage.loadPrices()
+                val oldGemPrice = oldPrices["1레벨 광휘의 보석"]?.price ?: 0
+
                 val fetched = APIRemote.fetchMarketPrices()
                 if (fetched.isNotEmpty()) {
+                    val newGemPrice = fetched["1레벨 광휘의 보석"]?.price ?: 0
                     marketPriceStorage.savePrices(fetched)
+
+                    if (oldGemPrice != newGemPrice && oldGemPrice > 0) {
+                        val allChars = characterRepository.getAll().first()
+                        val updatedChars = WeeklyEtcRewards.recalculateCharactersGuardianGold(allChars, oldGemPrice, newGemPrice)
+                        characterRepository.updateAll(updatedChars)
+                        _character.value?.let { current ->
+                            updatedChars.find { it.name == current.name }?.let { updatedCurr ->
+                                _character.value = updatedCurr
+                            }
+                        }
+                    }
+
                     marketPrices = fetched
                     priceUpdatedAt = marketPriceStorage.getUpdatedAt()
                 }

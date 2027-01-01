@@ -4,6 +4,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
@@ -27,6 +34,11 @@ fun ExpeditionIncomeCard(viewModel: HomeVM) {
     val setting by viewModel.expeditionSetting.collectAsState()
     val targetGold by viewModel.expeditionTargetGold.collectAsState()
     val earnedGold by viewModel.expeditionEarnedGold.collectAsState()
+    val characters by viewModel.characters.collectAsState()
+
+    val topCharacter = characters.maxByOrNull {
+        it.combatPower.replace(",", "").toDoubleOrNull() ?: 0.0
+    }
 
     if (targetGold <= 0) return
 
@@ -49,12 +61,41 @@ fun ExpeditionIncomeCard(viewModel: HomeVM) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "원정대 주간 수입",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "원정대 주간 수입",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = viewModel.priceElapsedText,
+                        fontSize = 11.sp,
+                        color = Color.LightGray
+                    )
+                    IconButton(
+                        onClick = { viewModel.refreshMarketPrices() },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        if (viewModel.isRefreshingPrices) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                color = ActiveGoldColor,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "시세 새로고침",
+                                tint = ActiveGoldColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "${earnedGold.formatWithCommas()}G / ${targetGold.formatWithCommas()}G",
@@ -68,14 +109,18 @@ fun ExpeditionIncomeCard(viewModel: HomeVM) {
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // 1. 모험의 섬 (adventureDays > 0)
                 if (setting.adventureDays > 0) {
                     val isClearedAll = setting.clearedAdventureDays == setting.adventureDays
                     ExpeditionChip(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         title = "모험의 섬",
                         statusText = "${setting.clearedAdventureDays}/${setting.adventureDays}일",
                         isCleared = isClearedAll,
@@ -85,10 +130,14 @@ fun ExpeditionIncomeCard(viewModel: HomeVM) {
 
                 // 2. 월드보스 (isWorldBossChecked)
                 if (setting.isWorldBossChecked) {
+                    val wbStatus = if (setting.isWorldBossCleared) "완료" else "미완료"
+                    val subText = if (topCharacter != null) "기준: ${topCharacter.name} (${setting.worldBossTier}단계)" else "${setting.worldBossTier}단계"
                     ExpeditionChip(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         title = "월드보스",
-                        statusText = if (setting.isWorldBossCleared) "완료" else "미완료",
+                        statusText = "$wbStatus\n$subText",
                         isCleared = setting.isWorldBossCleared,
                         onClick = { viewModel.onExpeditionWorldBossClick() }
                     )
@@ -98,13 +147,18 @@ fun ExpeditionIncomeCard(viewModel: HomeVM) {
                 val customEnergy = setting.customEnergyStr.toIntOrNull() ?: 0
                 if (customEnergy > 0 || setting.lifeDays > 0) {
                     val statusText = if (customEnergy > 0) {
-                        if (setting.isCustomLifeCleared) "완료" else "미완료"
+                        val clearStr = if (setting.isCustomLifeCleared) "완료" else "미완료"
+                        "$clearStr\n(${customEnergy.formatWithCommas()}생기)"
                     } else {
-                        "${setting.clearedLifeDays}/${setting.lifeDays}일"
+                        val consumed = setting.clearedLifeDays * 4000
+                        val total = setting.lifeDays * 4000
+                        "${setting.clearedLifeDays}/${setting.lifeDays}일\n(${consumed.formatWithCommas()}/${total.formatWithCommas()}생기)"
                     }
                     val isCleared = if (customEnergy > 0) setting.isCustomLifeCleared else (setting.clearedLifeDays == setting.lifeDays)
                     ExpeditionChip(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         title = "생활",
                         statusText = statusText,
                         isCleared = isCleared,
@@ -138,9 +192,10 @@ private fun ExpeditionChip(
     ) {
         Column(
             modifier = Modifier
+                .fillMaxHeight()
                 .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = title,
@@ -148,11 +203,16 @@ private fun ExpeditionChip(
                 color = Color.White,
                 fontWeight = FontWeight.Medium
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = statusText,
-                fontSize = 12.sp,
+                fontSize = 10.sp,
                 color = textColor,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                lineHeight = 12.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

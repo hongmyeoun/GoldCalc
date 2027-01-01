@@ -1,5 +1,8 @@
 package com.hongmyeoun.goldcalc.viewModel.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.util.fastSumBy
 import androidx.lifecycle.ViewModel
@@ -16,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.absoluteValue
@@ -58,6 +62,53 @@ class HomeVM @Inject constructor(
 
     private val _expeditionEarnedGold = MutableStateFlow(0)
     val expeditionEarnedGold: StateFlow<Int> = _expeditionEarnedGold
+
+    var isRefreshingPrices by mutableStateOf(false)
+        private set
+
+    val priceUpdatedAt: Long
+        get() = marketPriceStorage.getUpdatedAt()
+
+    val priceElapsedText: String
+        get() {
+            val updatedAt = priceUpdatedAt
+            if (updatedAt == 0L) return "시세 정보 없음"
+            val diffSec = (System.currentTimeMillis() - updatedAt) / 1000
+            return when {
+                diffSec < 60 -> "방금 전 시세"
+                diffSec < 3600 -> "${diffSec / 60}분 전 시세"
+                diffSec < 86400 -> "${diffSec / 3600}시간 전 시세"
+                else -> "${diffSec / 86400}일 전 시세"
+            }
+        }
+
+    fun refreshMarketPrices() {
+        if (isRefreshingPrices) return
+        viewModelScope.launch(Dispatchers.IO) {
+            isRefreshingPrices = true
+            try {
+                val oldPrices = marketPriceStorage.loadPrices()
+                val oldGemPrice = oldPrices["1레벨 광휘의 보석"]?.price ?: 0
+
+                val fetched = com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.fetchMarketPrices()
+                if (fetched.isNotEmpty()) {
+                    val newGemPrice = fetched["1레벨 광휘의 보석"]?.price ?: 0
+                    marketPriceStorage.savePrices(fetched)
+
+                    if (oldGemPrice != newGemPrice && oldGemPrice > 0) {
+                        val allChars = characterRepository.getAll().first()
+                        val updatedChars = WeeklyEtcRewards.recalculateCharactersGuardianGold(allChars, oldGemPrice, newGemPrice)
+                        characterRepository.updateAll(updatedChars)
+                    }
+
+                    refreshExpedition()
+                }
+            } catch (_: Exception) {
+            } finally {
+                isRefreshingPrices = false
+            }
+        }
+    }
 
     fun refreshExpedition() {
         val setting = marketPriceStorage.loadExpeditionEtcSetting()

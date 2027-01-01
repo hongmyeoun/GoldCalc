@@ -66,9 +66,11 @@ class ProfileVM @Inject constructor(
             _isSaved.value = true
 
             try {
-                val prices = APIRemote.fetchMarketPrices()
-                if (prices.isNotEmpty()) {
-                    marketPriceStorage.savePrices(prices)
+                if (marketPriceStorage.getUpdatedAt() == 0L) {
+                    val prices = APIRemote.fetchMarketPrices()
+                    if (prices.isNotEmpty()) {
+                        marketPriceStorage.savePrices(prices)
+                    }
                 }
             } catch (_: Exception) {}
         }
