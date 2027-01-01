@@ -25,17 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.hongmyeoun.goldcalc.model.common.ImageReturn
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
 import com.hongmyeoun.goldcalc.model.common.toPercentage
 import com.hongmyeoun.goldcalc.model.constants.viewConst.Home
@@ -44,10 +43,10 @@ import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.ui.theme.CharacterEmblemBG
 import com.hongmyeoun.goldcalc.ui.theme.ImageBG
 import com.hongmyeoun.goldcalc.ui.theme.LightGrayBG
+import com.hongmyeoun.goldcalc.view.common.GoldImage
 import com.hongmyeoun.goldcalc.view.profile.normalTextStyle
 import com.hongmyeoun.goldcalc.view.profile.titleTextStyle
 import com.hongmyeoun.goldcalc.viewModel.home.HomeVM
-import kotlin.math.absoluteValue
 
 @Composable
 fun SimpleCurrent(viewModel: HomeVM) {
@@ -83,30 +82,60 @@ private fun CurrentTop() {
 @Composable
 private fun CurrentContents(viewModel: HomeVM) {
     val characterList by viewModel.characters.collectAsState()
-    LazyColumn {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         items(characterList, key = { item -> item.name }) {
             Content(it)
         }
     }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun Content(character: Character) {
+    val plusVal = character.plusGold.toIntOrNull() ?: 0
+    val minusVal = character.minusGold.toIntOrNull() ?: 0
+    val boundPlusVal = character.boundPlusGold.toIntOrNull() ?: 0
+    val boundMinusVal = character.boundMinusGold.toIntOrNull() ?: 0
+
+    val adjustedTradeableMax = (character.weeklyGold + plusVal - minusVal).coerceAtLeast(0)
+    val adjustedBoundMax = (character.boundWeeklyGold + boundPlusVal - boundMinusVal).coerceAtLeast(0)
+
+    val totalTargetVolume = character.weeklyGold + character.boundWeeklyGold + plusVal + minusVal + boundPlusVal + boundMinusVal
+
+    val activeNetExtra = (if (character.etcSetting.isPlusGoldCleared) plusVal else 0) - (if (character.etcSetting.isMinusGoldCleared) minusVal else 0)
+    val pureTradeableEarned = character.earnGold - activeNetExtra
+
+    val activeNetBoundExtra = (if (character.etcSetting.isBoundPlusGoldCleared) boundPlusVal else 0) - (if (character.etcSetting.isBoundMinusGoldCleared) boundMinusVal else 0)
+    val pureBoundEarned = character.boundEarnGold - activeNetBoundExtra
+
+    val completedExtraVolume = (if (character.etcSetting.isPlusGoldCleared) plusVal else 0) +
+            (if (character.etcSetting.isMinusGoldCleared) minusVal else 0) +
+            (if (character.etcSetting.isBoundPlusGoldCleared) boundPlusVal else 0) +
+            (if (character.etcSetting.isBoundMinusGoldCleared) boundMinusVal else 0)
+
+    val completedVolume = pureTradeableEarned + pureBoundEarned + completedExtraVolume
+
+    val percentage = if (totalTargetVolume > 0) {
+        (completedVolume.toFloat() / totalTargetVolume.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0.0f
+    }
+
     Column(
         modifier = Modifier
             .background(
                 color = ImageBG,
                 shape = RoundedCornerShape(16.dp)
             )
-            .padding(8.dp),
+            .padding(10.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.weight(2f),
+                modifier = Modifier.weight(1.5f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -120,23 +149,28 @@ private fun Content(character: Character) {
                         modifier = Modifier.size(35.dp).padding(3.dp),
                         contentScale = ContentScale.Crop,
                         model = CharacterResourceMapper.getCharacterEmblemURL(character.className),
+                        colorFilter = ColorFilter.tint(Color.White),
                         contentDescription = "직업군"
                     )
                 }
 
-                Spacer(modifier = Modifier.width(5.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(
-                    horizontalAlignment = Alignment.Start
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
                         text = character.serverName,
-                        style = normalTextStyle()
+                        fontSize = 10.sp,
+                        color = Color.LightGray
                     )
 
                     Text(
                         text = character.name,
-                        style = normalTextStyle(fontSize = 12.sp)
+                        fontSize = 13.sp,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
                     )
 
                     Row(
@@ -144,76 +178,66 @@ private fun Content(character: Character) {
                     ) {
                         Text(
                             text = character.className,
-                            style = normalTextStyle()
+                            fontSize = 11.sp,
+                            color = Color.LightGray
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = character.itemLevel,
-                            style = normalTextStyle()
+                            fontSize = 11.sp,
+                            color = Color.LightGray
                         )
                     }
                 }
-
-
             }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 horizontalArrangement = Arrangement.End
             ) {
-                Column {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    // 유통 골드 줄
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        GlideImage(
-                            modifier = Modifier.size(24.dp),
-                            model = ImageReturn.goldImage(character.weeklyGold),
-                            contentDescription = "골드"
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End,
-                            text = character.weeklyGold.formatWithCommas(),
-                            style = normalTextStyle(fontSize = 14.sp)
+                            text = "${character.earnGold.formatWithCommas()} / ${adjustedTradeableMax.formatWithCommas()}",
+                            color = Color.White,
+                            fontSize = 12.sp
                         )
+                        GoldImage(gold = character.earnGold, isBound = false, modifier = Modifier.size(16.dp))
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        GlideImage(
-                            modifier = Modifier.size(24.dp),
-                            model = ImageReturn.goldImage(character.earnGold),
-                            contentDescription = "골드"
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End,
-                            text = character.earnGold.formatWithCommas(),
-                            style = normalTextStyle(fontSize = 12.sp)
-                        )
+
+                    // 귀속 골드 줄 (adjustedBoundMax > 0 || character.boundEarnGold > 0일 때만)
+                    if (adjustedBoundMax > 0 || character.boundEarnGold > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "${character.boundEarnGold.formatWithCommas()} / ${adjustedBoundMax.formatWithCommas()}",
+                                color = Color(0xFFD1C4E9),
+                                fontSize = 12.sp
+                            )
+                            GoldImage(gold = character.boundEarnGold, isBound = true, modifier = Modifier.size(16.dp))
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        val extraGold = character.plusGold.toInt() - character.minusGold.toInt()
-        val totalGold = character.earnGold + extraGold
-        val maxGold = character.weeklyGold
-        val remainGold = maxGold - totalGold
-        val totalPercentage = maxGold + extraGold.absoluteValue
-
-        val percentage = if (character.weeklyGold != 0) 1 - (remainGold.toFloat() / totalPercentage) else 0.0f
-
+        Spacer(modifier = Modifier.height(8.dp))
 
         Box(contentAlignment = Alignment.Center) {
             LinearProgressIndicator(
                 modifier = Modifier
-                    .height(20.dp)
+                    .height(16.dp)
                     .fillMaxWidth()
                     .border(
                         width = 0.5f.dp,
@@ -233,10 +257,8 @@ private fun Content(character: Character) {
                     .padding(end = 8.dp),
                 text = percentage.toPercentage(),
                 textAlign = TextAlign.End,
-                style = normalTextStyle(fontSize = 12.sp)
+                style = normalTextStyle(fontSize = 11.sp)
             )
         }
     }
-
-    Spacer(modifier = Modifier.height(16.dp))
 }

@@ -237,33 +237,50 @@ class HomeVM @Inject constructor(
     }
 
     private fun recalculateTotals(characterList: List<Character>) {
-        val extraGold = characterList.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) - (it.minusGold.toIntOrNull() ?: 0) }
-        val boundExtraGold = characterList.fastSumBy { (it.boundPlusGold.toIntOrNull() ?: 0) - (it.boundMinusGold.toIntOrNull() ?: 0) }
-        
         val characterEarnGold = characterList.fastSumBy { it.earnGold }
         val expeditionEarned = _expeditionEarnedGold.value
 
-        _totalWeeklyEarnGold.value = characterEarnGold + extraGold + expeditionEarned
-        _totalWeeklyBoundEarnGold.value = characterList.fastSumBy { it.boundEarnGold } + boundExtraGold
+        _totalWeeklyEarnGold.value = characterEarnGold + expeditionEarned
+        _totalWeeklyBoundEarnGold.value = characterList.fastSumBy { it.boundEarnGold }
 
-        initProgressBar(characterList, extraGold)
+        initProgressBar(characterList)
     }
 
-    private fun initProgressBar(characterList: List<Character>, extraGold: Int) {
+    private fun initProgressBar(characterList: List<Character>) {
         val characterMaxGold = characterList.fastSumBy { it.weeklyGold }
         val expeditionTarget = _expeditionTargetGold.value
+        val expeditionEarned = _expeditionEarnedGold.value
 
         // 유통 골드 목표 및 잔여 계산
-        _maxGold.value = characterMaxGold + expeditionTarget
-        _remainGold.value = _maxGold.value - _totalWeeklyEarnGold.value
+        val netTradeableExtra = characterList.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) - (it.minusGold.toIntOrNull() ?: 0) }
+        _maxGold.value = (characterMaxGold + expeditionTarget + netTradeableExtra).coerceAtLeast(0)
+        _remainGold.value = (_maxGold.value - _totalWeeklyEarnGold.value).coerceAtLeast(0)
 
         // 귀속 골드 목표 및 잔여 계산
-        _maxBoundGold.value = characterList.fastSumBy { it.boundWeeklyGold }
-        _remainBoundGold.value = _maxBoundGold.value - _totalWeeklyBoundEarnGold.value
+        val netBoundExtra = characterList.fastSumBy { (it.boundPlusGold.toIntOrNull() ?: 0) - (it.boundMinusGold.toIntOrNull() ?: 0) }
+        _maxBoundGold.value = (characterList.fastSumBy { it.boundWeeklyGold } + netBoundExtra).coerceAtLeast(0)
+        _remainBoundGold.value = (_maxBoundGold.value - _totalWeeklyBoundEarnGold.value).coerceAtLeast(0)
 
-        // 진행률 프로그레스 바 (유통 골드 기준)
-        val totalGold = _maxGold.value + extraGold.absoluteValue
-        _progressPercentage.value = if (_maxGold.value != 0) 1 - (_remainGold.value.toFloat() / totalGold).coerceIn(0f, 1f) else 0.0f
+        // 진척도 프로그레스 바 계산
+        val characterEarnGold = characterList.fastSumBy { it.earnGold }
+        val totalTradeableExtraVolume = characterList.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) + (it.minusGold.toIntOrNull() ?: 0) }
+        val totalTargetVolume = characterMaxGold + expeditionTarget + totalTradeableExtraVolume
+
+        val completedExtraVolume = characterList.fastSumBy {
+            (if (it.etcSetting.isPlusGoldCleared) (it.plusGold.toIntOrNull() ?: 0) else 0) +
+            (if (it.etcSetting.isMinusGoldCleared) (it.minusGold.toIntOrNull() ?: 0) else 0)
+        }
+        val pureRaidAndGuardianEarned = characterEarnGold - characterList.fastSumBy {
+            (if (it.etcSetting.isPlusGoldCleared) (it.plusGold.toIntOrNull() ?: 0) else 0) -
+            (if (it.etcSetting.isMinusGoldCleared) (it.minusGold.toIntOrNull() ?: 0) else 0)
+        }
+        val completedVolume = pureRaidAndGuardianEarned + expeditionEarned + completedExtraVolume
+
+        _progressPercentage.value = if (totalTargetVolume > 0) {
+            (completedVolume.toFloat() / totalTargetVolume.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
     }
 
     private val _progressPercentage = MutableStateFlow(0.0f)
@@ -300,7 +317,13 @@ class HomeVM @Inject constructor(
                     earnGold = 0,
                     boundEarnGold = 0, // 초기화 시 귀속 획득 골드도 0으로 리셋
                     raidPhaseInfo = RaidPhaseInfo(),
-                    etcSetting = it.etcSetting.copy(isGuardianCleared = false)
+                    etcSetting = it.etcSetting.copy(
+                        isGuardianCleared = false,
+                        isPlusGoldCleared = false,
+                        isMinusGoldCleared = false,
+                        isBoundPlusGoldCleared = false,
+                        isBoundMinusGoldCleared = false
+                    )
                 )
             }
             characterRepository.updateAll(resetData)

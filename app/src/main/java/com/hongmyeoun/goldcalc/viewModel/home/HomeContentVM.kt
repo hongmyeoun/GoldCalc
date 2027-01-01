@@ -67,8 +67,33 @@ class HomeContentVM @Inject constructor(
     val progressPercentage: StateFlow<Float> = _progressPercentage
 
     private fun updateProgressPercentage() {
-        _progressPercentage.value =
-            if (_maxGold.value != 0) 1 - (_remainGold.value.toFloat() / _totalGoldPercentage.value) else 0.0f
+        val char = _character.value
+        val weeklyGold = char.weeklyGold
+        val boundWeeklyGold = char.boundWeeklyGold
+
+        val plusVal = char.plusGold.toIntOrNull() ?: 0
+        val minusVal = char.minusGold.toIntOrNull() ?: 0
+        val boundPlusVal = char.boundPlusGold.toIntOrNull() ?: 0
+        val boundMinusVal = char.boundMinusGold.toIntOrNull() ?: 0
+
+        val totalTargetVolume = weeklyGold + boundWeeklyGold + plusVal + minusVal + boundPlusVal + boundMinusVal
+
+        val raidTradeable = calcRaidTradeableSum()
+        val raidBoundSum = _cathedralBG.value + _sercaBG.value + _belgardinBG.value + _eventBG.value
+        val guardianEarned = if (char.etcSetting.isGuardianCleared) getGuardianGold(char) else 0
+
+        val pEarn = if (char.etcSetting.isPlusGoldCleared) plusVal else 0
+        val mEarn = if (char.etcSetting.isMinusGoldCleared) minusVal else 0
+        val bpEarn = if (char.etcSetting.isBoundPlusGoldCleared) boundPlusVal else 0
+        val bmEarn = if (char.etcSetting.isBoundMinusGoldCleared) boundMinusVal else 0
+
+        val completedVolume = raidTradeable + raidBoundSum + guardianEarned + pEarn + mEarn + bpEarn + bmEarn
+
+        _progressPercentage.value = if (totalTargetVolume > 0) {
+            (completedVolume.toFloat() / totalTargetVolume.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
     }
 
     var enabled by mutableStateOf(true)
