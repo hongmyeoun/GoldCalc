@@ -1,6 +1,7 @@
 package com.hongmyeoun.goldcalc.view.home.content
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,17 +19,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
+import com.hongmyeoun.goldcalc.model.homework.WeeklyEtcRewards
 import com.hongmyeoun.goldcalc.view.common.GoldImage
 import com.hongmyeoun.goldcalc.viewModel.home.HomeVM
 
 private val ActiveGoldColor = Color(0xFFFFD54F)
 
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun ExpeditionIncomeCard(viewModel: HomeVM) {
     val setting by viewModel.expeditionSetting.collectAsState()
@@ -164,6 +170,97 @@ fun ExpeditionIncomeCard(viewModel: HomeVM) {
                         isCleared = isCleared,
                         onClick = { viewModel.onExpeditionLifeClick() }
                     )
+                }
+            }
+
+            // 영지 제작 모드이고 레시피가 선택된 경우 하단 제작 아이템 요약 노출
+            if (setting.salesMode != "직접" && setting.selectedRecipeName != null) {
+                val customEnergy = setting.customEnergyStr.toIntOrNull() ?: 0
+                val stones = if (customEnergy > 0) {
+                    (customEnergy * 0.2).toInt()
+                } else {
+                    setting.lifeDays * WeeklyEtcRewards.LIFE_STONES_PER_4000_ENERGY
+                }
+                val recipe = WeeklyEtcRewards.DEFAULT_RECIPES.find { it.name == setting.selectedRecipeName }
+                val greatSuccess = viewModel.marketPriceStorage.getGreatSuccess()
+                val greatSuccessRate = 0.05 + (greatSuccess / 100.0)
+                val expectedYield = if (recipe != null && recipe.stonesNeeded > 0) {
+                    val batches = stones.toDouble() / recipe.stonesNeeded.toDouble()
+                    (batches * recipe.bundleCount * (1.0 + greatSuccessRate)).toInt()
+                } else 0
+                val recipeIcon = viewModel.marketPriceStorage.loadPrices()[setting.selectedRecipeName]?.icon
+
+                Spacer(modifier = Modifier.height(2.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color(0xFF252A34),
+                    border = BorderStroke(1.dp, Color.Gray.copy(alpha = 0.3f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (!recipeIcon.isNullOrEmpty()) {
+                                GlideImage(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(4.dp)),
+                                    contentScale = ContentScale.Crop,
+                                    model = recipeIcon,
+                                    contentDescription = setting.selectedRecipeName
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color.DarkGray)
+                                )
+                            }
+
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = ActiveGoldColor.copy(alpha = 0.15f)
+                                ) {
+                                    Text(
+                                        text = "영지 제작",
+                                        fontSize = 9.sp,
+                                        color = ActiveGoldColor,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                                Text(
+                                    text = setting.selectedRecipeName ?: "",
+                                    fontSize = 12.sp,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "총 ${expectedYield.formatWithCommas()}개",
+                            fontSize = 13.sp,
+                            color = ActiveGoldColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
