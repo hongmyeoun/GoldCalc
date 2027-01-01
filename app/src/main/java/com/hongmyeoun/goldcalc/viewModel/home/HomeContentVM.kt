@@ -81,9 +81,12 @@ class HomeContentVM @Inject constructor(
 
     private fun calcTotalGold() {
         val raidTradeable = calcRaidTradeableSum()
+        val char = _character.value
+        _extraGold.value = (char.plusGold.toIntOrNull() ?: 0) - (char.minusGold.toIntOrNull() ?: 0)
         _totalGold.value = raidTradeable + _extraGold.value
-        _totalBoundGold.value =
-            _cathedralBG.value + _sercaBG.value + _belgardinBG.value + _eventBG.value
+
+        val boundExtra = (char.boundPlusGold.toIntOrNull() ?: 0) - (char.boundMinusGold.toIntOrNull() ?: 0)
+        _totalBoundGold.value = char.boundEarnGold + boundExtra
 
         _remainGold.value = _maxGold.value - _totalGold.value
         updateProgressPercentage()
@@ -221,7 +224,9 @@ class HomeContentVM @Inject constructor(
         _extraGold.value =
             (character.plusGold.toIntOrNull() ?: 0) - (character.minusGold.toIntOrNull() ?: 0)
         _totalGold.value = character.earnGold + _extraGold.value
-        _totalBoundGold.value = character.boundEarnGold
+
+        val boundExtra = (character.boundPlusGold.toIntOrNull() ?: 0) - (character.boundMinusGold.toIntOrNull() ?: 0)
+        _totalBoundGold.value = character.boundEarnGold + boundExtra
 
         _maxGold.value = character.weeklyGold
         _remainGold.value = _maxGold.value - _totalGold.value

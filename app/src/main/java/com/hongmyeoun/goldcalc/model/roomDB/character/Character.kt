@@ -17,6 +17,8 @@ data class Character(
     @ColumnInfo("boundWeeklyGold") val boundWeeklyGold: Int = 0,
     @ColumnInfo("plusGold") val plusGold: String = "0",
     @ColumnInfo("minusGold") val minusGold: String = "0",
+    @ColumnInfo("boundPlusGold") val boundPlusGold: String = "0",
+    @ColumnInfo("boundMinusGold") val boundMinusGold: String = "0",
     @ColumnInfo("goldCheck") val goldCheck: Boolean = false,
     @ColumnInfo("earnGold") val earnGold: Int = 0,
     @ColumnInfo("boundEarnGold") val boundEarnGold: Int = 0,
@@ -34,6 +36,8 @@ data class Character(
 
     @ColumnInfo("checkList") val checkList: CheckList = CheckList(),
     @ColumnInfo("raidPhaseInfo") val raidPhaseInfo: RaidPhaseInfo = RaidPhaseInfo(),
+
+    @ColumnInfo("etcSetting") val etcSetting: EtcSetting = EtcSetting()
 )
 
 data class RaidPhaseInfo(
@@ -92,3 +96,16 @@ data class Phase(
     @ColumnInfo("mCheck") val mCheck: Boolean = false,
     @ColumnInfo("isBoundSeeMore") val isBoundSeeMore: Boolean = true,
 )
+
+data class EtcSetting(
+    val guardianStage: Int = 0,
+    val adventureDays: Int = 0,
+    val worldBossTier: Int = 1,
+    val isWorldBossChecked: Boolean = false,
+    val lifeDays: Int = 0,
+    val customEnergyStr: String = "",
+    val salesMode: String = "직접",
+    val selectedRecipeName: String? = null
+)
+
+

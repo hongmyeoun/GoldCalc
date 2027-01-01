@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.COOLTIME
 import com.hongmyeoun.goldcalc.model.constants.viewConst.EquipmentConsts.DEAL
+import com.hongmyeoun.goldcalc.model.homework.MarketPriceStorage
+import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGrid
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkGridDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassive
@@ -31,7 +33,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ProfileVM @Inject constructor(
-    private val characterRepository: CharacterRepository
+    private val characterRepository: CharacterRepository,
+    private val marketPriceStorage: MarketPriceStorage
 ) : ViewModel() {
     private val _isSaved = MutableStateFlow(false)
     val isSaved: StateFlow<Boolean> = _isSaved
@@ -61,6 +64,13 @@ class ProfileVM @Inject constructor(
             )
             characterRepository.insertAll(character)
             _isSaved.value = true
+
+            try {
+                val prices = APIRemote.fetchMarketPrices()
+                if (prices.isNotEmpty()) {
+                    marketPriceStorage.savePrices(prices)
+                }
+            } catch (_: Exception) {}
         }
     }
 

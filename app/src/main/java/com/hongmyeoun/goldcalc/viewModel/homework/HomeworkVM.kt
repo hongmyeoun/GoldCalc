@@ -8,12 +8,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hongmyeoun.goldcalc.model.constants.raid.Raid
 import com.hongmyeoun.goldcalc.model.constants.viewConst.SnackbarMessage
+import com.hongmyeoun.goldcalc.model.homework.WeeklyEtcRewards
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharArkPassive
 import com.hongmyeoun.goldcalc.model.lostArkApi.APIRemote.getCharDetail
 import com.hongmyeoun.goldcalc.model.lostArkApi.SearchedCharacterDetail
 import com.hongmyeoun.goldcalc.model.profile.arkpassive.ArkPassive
 import com.hongmyeoun.goldcalc.model.roomDB.character.Character
 import com.hongmyeoun.goldcalc.model.roomDB.character.CharacterRepository
+import com.hongmyeoun.goldcalc.model.roomDB.character.EtcSetting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +49,18 @@ class HomeworkVM @Inject constructor(
 
     var plusGold by mutableStateOf("0")
     var minusGold by mutableStateOf("0")
+    var boundPlusGold by mutableStateOf("0")
+    var boundMinusGold by mutableStateOf("0")
+    var guardianStage by mutableStateOf(0)
+    var adventureDays by mutableStateOf(0)
+    var lifeDays by mutableStateOf(0)
+    var customEnergyStr by mutableStateOf("")
+    var salesMode by mutableStateOf("직접")
+    var selectedRecipeName by mutableStateOf<String?>(null)
+    var worldBossTier by mutableStateOf(1)
+    var isWorldBossChecked by mutableStateOf(false)
+
+
 
     var showGoldLimitAlert by mutableStateOf(false)
     private var hasAlertShownInSession = false
@@ -84,23 +98,45 @@ class HomeworkVM @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
+    private var isInitialLoaded = false
+
     private fun getCharacter(charName: String) {
         _isLoading.value = true
         viewModelScope.launch(Dispatchers.IO) {
             characterRepository.getCharacterByName(charName).collect { character ->
                 _character.value = character
+                if (character != null && !isInitialLoaded) {
+                    isInitialLoaded = true
+                    plusGold = character.plusGold
+                    minusGold = character.minusGold
+                    boundPlusGold = character.boundPlusGold
+                    boundMinusGold = character.boundMinusGold
+
+                    // ETC 설정 복원
+                    guardianStage = character.etcSetting.guardianStage
+                    adventureDays = character.etcSetting.adventureDays
+                    lifeDays = character.etcSetting.lifeDays
+                    customEnergyStr = character.etcSetting.customEnergyStr
+                    salesMode = character.etcSetting.salesMode
+                    selectedRecipeName = character.etcSetting.selectedRecipeName
+
+                    worldBossTier = if (!character.etcSetting.isWorldBossChecked && character.etcSetting.worldBossTier == 1) {
+                        WeeklyEtcRewards.getDefaultWorldBossTier(character.combatPower)
+                    } else {
+                        character.etcSetting.worldBossTier
+                    }
+                    isWorldBossChecked = character.etcSetting.isWorldBossChecked
+
+                    calcETCGold()
+                }
             }
         }
         _isLoading.value = false
     }
 
+
     init {
         getCharacter(charName)
-        viewModelScope.launch(Dispatchers.Main) {
-            plusGold = _character.value?.plusGold ?: "0"
-            minusGold = _character.value?.minusGold ?: "0"
-            calcETCGold()
-        }
     }
 
     fun onDelete() {
@@ -136,6 +172,14 @@ class HomeworkVM @Inject constructor(
         minusGold = newValue.filter { it.isDigit() }
     }
 
+    fun boundPlusGoldValue(newValue: String) {
+        boundPlusGold = newValue.filter { it.isDigit() }
+    }
+
+    fun boundMinusGoldValue(newValue: String) {
+        boundMinusGold = newValue.filter { it.isDigit() }
+    }
+
     var etcGold by mutableStateOf(0)
     fun calcETCGold() {
         val plusGoldInt = plusGold.toIntOrNull() ?: 0
@@ -159,8 +203,11 @@ class HomeworkVM @Inject constructor(
         evTradeable: Int, evBound: Int
     ) {
         calcETCGold()
-        afterTradeableGold = adTradeable + sdTradeable + evTradeable + etcGold
-        afterBoundGold = adBound + sdBound + evBound
+        val tradeableExtra = (plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)
+        val boundExtra = (boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)
+
+        afterTradeableGold = adTradeable + sdTradeable + evTradeable + tradeableExtra
+        afterBoundGold = adBound + sdBound + evBound + boundExtra
         totalGold = afterTradeableGold + afterBoundGold
     }
 
@@ -434,10 +481,22 @@ class HomeworkVM @Inject constructor(
                 boundWeeklyGold = weeklyBound,
                 plusGold = plusGold.ifEmpty { "0" },
                 minusGold = minusGold.ifEmpty { "0" },
-                earnGold = earnedCathedralT + earnedSercaT + earnedBelgardinT + earnedEventT,
-                boundEarnGold = earnedCathedralB + earnedSercaB + earnedBelgardinB + earnedEventB,
+                boundPlusGold = boundPlusGold.ifEmpty { "0" },
+                boundMinusGold = boundMinusGold.ifEmpty { "0" },
+                earnGold = earnedCathedralT + earnedSercaT + earnedBelgardinT + earnedEventT + ((plusGold.toIntOrNull() ?: 0) - (minusGold.toIntOrNull() ?: 0)),
+                boundEarnGold = earnedCathedralB + earnedSercaB + earnedBelgardinB + earnedEventB + ((boundPlusGold.toIntOrNull() ?: 0) - (boundMinusGold.toIntOrNull() ?: 0)),
                 checkList = updatedCheckList ?: original.checkList,
-                raidPhaseInfo = updatedRaidInfo ?: original.raidPhaseInfo
+                raidPhaseInfo = updatedRaidInfo ?: original.raidPhaseInfo,
+                etcSetting = EtcSetting(
+                    guardianStage = guardianStage,
+                    adventureDays = adventureDays,
+                    lifeDays = lifeDays,
+                    customEnergyStr = customEnergyStr,
+                    salesMode = salesMode,
+                    selectedRecipeName = selectedRecipeName,
+                    worldBossTier = worldBossTier,
+                    isWorldBossChecked = isWorldBossChecked,
+                )
             )
         }
 

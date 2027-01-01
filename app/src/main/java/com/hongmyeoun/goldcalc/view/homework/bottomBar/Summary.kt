@@ -298,50 +298,34 @@ private fun Script(viewModel: HomeworkVM) {
         RaidTitle(title = Raid.Name.ETC, totalGold = viewModel.etcGold)
         Divider()
 
-        Row(
-            modifier = Modifier.padding(16.dp)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                buildAnnotatedString {
-                    withStyle(
-                        style = SpanStyle(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    ) {
-                        append("추가골드")
-                    }
-                    withStyle(
-                        style = SpanStyle(
-                            color = Color.White
-                        )
-                    ) {
-                        append("   ${viewModel.plusGold.formatWithCommas()} G")
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                buildAnnotatedString {
-                    withStyle(
-                        style = SpanStyle(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    ) {
-                        append("사용골드")
-                    }
-                    withStyle(
-                        style = SpanStyle(
-                            color = Color.White
-                        )
-                    ) {
-                        append("   ${viewModel.minusGold.formatWithCommas()} G")
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
-
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "유통 추가: ${viewModel.plusGold.formatWithCommas()} G",
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "유통 사용: ${viewModel.minusGold.formatWithCommas()} G",
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "귀속 추가: ${viewModel.boundPlusGold.formatWithCommas()} G",
+                    color = Color(0xFFFFD54F),
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "귀속 사용: ${viewModel.boundMinusGold.formatWithCommas()} G",
+                    color = Color(0xFFFFD54F),
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }

@@ -70,8 +70,9 @@ class HomeVM @Inject constructor(
                 _characters.value = list
 
                 val extraGold = list.fastSumBy { (it.plusGold.toIntOrNull() ?: 0) - (it.minusGold.toIntOrNull() ?: 0) }
+                val boundExtraGold = list.fastSumBy { (it.boundPlusGold.toIntOrNull() ?: 0) - (it.boundMinusGold.toIntOrNull() ?: 0) }
                 _totalWeeklyEarnGold.value = list.fastSumBy { it.earnGold } + extraGold
-                _totalWeeklyBoundEarnGold.value = list.fastSumBy { it.boundEarnGold }
+                _totalWeeklyBoundEarnGold.value = list.fastSumBy { it.boundEarnGold } + boundExtraGold
 
                 initProgressBar(list, extraGold)
             }

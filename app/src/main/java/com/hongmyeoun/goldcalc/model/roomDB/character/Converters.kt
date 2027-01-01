@@ -21,15 +21,6 @@ class Converters {
         return Gson().toJson(raidPhaseInfo)
     }
 
-//    @TypeConverter
-//    fun toRaidPhaseInfo(raidPhaseInfoString: String?): RaidPhaseInfo {
-//        if (raidPhaseInfoString.isNullOrEmpty()) {
-//            return RaidPhaseInfo() // 또는 원하는 기본값으로 초기화
-//        }
-//        val type = object : TypeToken<RaidPhaseInfo>() {}.type
-//        return Gson().fromJson(raidPhaseInfoString, type)
-//    }
-
     @TypeConverter
     fun toRaidPhaseInfo(raidPhaseInfoString: String?): RaidPhaseInfo {
         if (raidPhaseInfoString.isNullOrEmpty()) {
@@ -40,6 +31,21 @@ class Converters {
         } catch (e: Exception) {
             // 혹시나 파싱 실패 시 디폴트 객체 반환
             RaidPhaseInfo()
+        }
+    }
+
+    @TypeConverter
+    fun fromEtcSetting(value: EtcSetting?): String {
+        return Gson().toJson(value ?: EtcSetting())
+    }
+
+    @TypeConverter
+    fun toEtcSetting(value: String?): EtcSetting {
+        if (value.isNullOrEmpty()) return EtcSetting()
+        return try {
+            Gson().fromJson(value, EtcSetting::class.java) ?: EtcSetting()
+        } catch (_: Exception) {
+            EtcSetting()
         }
     }
 }

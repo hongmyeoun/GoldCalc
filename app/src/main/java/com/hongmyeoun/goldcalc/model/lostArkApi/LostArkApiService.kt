@@ -7,7 +7,9 @@ import com.hongmyeoun.goldcalc.model.profile.engravings.SkillEngravingsAndEffect
 import com.hongmyeoun.goldcalc.model.profile.equipment.Equipment
 import com.hongmyeoun.goldcalc.model.profile.skills.CombatSkills
 import retrofit2.Call
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 
 interface LostArkApiService {
@@ -45,4 +47,14 @@ interface LostArkApiService {
     fun getCharacterArkGrid(
         @Path(NetworkConfig.SEARCH_PATH) characterName: String
     ): Call<ArkGrid>
+
+    @POST("markets/items")
+    fun searchMarketItems(
+        @Body request: MarketSearchRequest
+    ): Call<MarketSearchResponse>
+
+    @POST("auctions/items")
+    fun searchAuctionItems(
+        @Body request: AuctionSearchRequest
+    ): Call<AuctionSearchResponse>
 }

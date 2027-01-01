@@ -216,6 +216,141 @@ object APIRemote {
         }
     }
 
+    suspend fun fetchMarketPrices(): Map<String, ItemPriceInfo> {
+        return withContext(Dispatchers.IO) {
+            val result = mutableMapOf<String, ItemPriceInfo>()
+
+            // 모든 품목(생명의 결정, 1레벨 광휘의 보석, 영지 제작품, 배틀아이템)을 거래소 API 단일 엔드포인트로 조회
+            val targetItems = listOf(
+                Pair(90000, "생명의 결정"),
+                Pair(210000, "1레벨 광휘의 보석"),
+                Pair(50000, "루멘테르 융화 재료"),
+                Pair(50000, "장신구 마력핵"),
+                Pair(50000, "보구 마력핵"),
+                Pair(50000, "생명의 파괴석"),
+                Pair(50000, "생명의 수호석"),
+                Pair(60000, "아드로핀 물약"),
+                Pair(60000, "암흑 수류탄"),
+                Pair(60000, "정령의 회복약"),
+                Pair(60000, "각성 물약"),
+                Pair(60000, "화염 수류탄")
+            )
+
+            for ((catCode, searchName) in targetItems) {
+                if (!result.containsKey(searchName)) {
+                    try {
+                        val resp = lostArkApiService.searchMarketItems(
+                            MarketSearchRequest(categoryCode = catCode, itemName = searchName)
+                        ).execute()
+                        if (resp.isSuccessful) {
+                            val items = resp.body()?.items
+                            if (items.isNullOrEmpty()) {
+                            } else {
+                                items.forEach { dto ->
+                                    val exactName = dto.name.trim()
+                                    if (!result.containsKey(exactName)) {
+                                        val unitPrice = if (dto.currentMinPrice > 0) dto.currentMinPrice else dto.recentPrice
+                                        result[exactName] = ItemPriceInfo(
+                                            name = exactName,
+                                            price = unitPrice,
+                                            icon = dto.icon,
+                                            bundleCount = dto.bundleCount
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                        }
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                    }
+                }
+            }
+
+            result
+        }
+    }
+
+
+//    suspend fun fetchMarketPrices(): Map<String, ItemPriceInfo> {
+//        return withContext(Dispatchers.IO) {
+//            val result = mutableMapOf<String, ItemPriceInfo>()
+//            try {
+//                // 1. 생명의 결정
+//                val lifeStoneResp = lostArkApiService.searchMarketItems(
+//                    MarketSearchRequest(categoryCode = 90000, itemName = "생명의 결정")
+//                ).execute()
+//                if (lifeStoneResp.isSuccessful) {
+//                    lifeStoneResp.body()?.items?.firstOrNull()?.let { item ->
+//                        val stat = item.stats?.firstOrNull()
+//                        val currentMin = stat?.currentMinPrice ?: 0
+//                        val recent = stat?.recentPrice ?: 0
+//                        val unitPrice = if (currentMin > 0) currentMin else recent
+//                        result["생명의 결정"] = ItemPriceInfo(
+//                            name = item.name,
+//                            price = unitPrice,
+//                            icon = item.icon,
+//                            bundleCount = item.bundleCount
+//                        )
+//                    }
+//                }
+//
+//                // 2. 1레벨 광휘의 보석
+//                val gemResp = lostArkApiService.searchAuctionItems(
+//                    AuctionSearchRequest(categoryCode = 210000, itemName = "1레벨 광휘의 보석")
+//                ).execute()
+//                if (gemResp.isSuccessful) {
+//                    gemResp.body()?.items?.firstOrNull()?.let { item ->
+//                        val buyPrice = if (item.buyPrice > 0) item.buyPrice else item.startPrice
+//                        result["1레벨 광휘의 보석"] = ItemPriceInfo(
+//                            name = item.name,
+//                            price = buyPrice,
+//                            icon = item.icon,
+//                            bundleCount = item.bundleCount
+//                        )
+//                    }
+//                }
+//
+//                // 3. 영지 제작 아이템 및 주요 배틀아이템
+//                val craftItems = listOf(
+//                    Pair(50010, "장신구 마력핵"),
+//                    Pair(50010, "루멘테르 융화 재료"),
+//                    Pair(50010, "보구 마력핵"),
+//                    Pair(60100, "아드로핀 물약"),
+//                    Pair(60100, "암흑 수류탄"),
+//                    Pair(60100, "빛나는 정령의 회복약"),
+//                    Pair(60100, "정령의 회복약"),
+//                    Pair(60100, "각성 물약"),
+//                    Pair(60100, "화염 수류탄")
+//                )
+//                for ((catCode, itemName) in craftItems) {
+//                    if (!result.containsKey(itemName)) {
+//                        val resp = lostArkApiService.searchMarketItems(
+//                            MarketSearchRequest(categoryCode = catCode, itemName = itemName)
+//                        ).execute()
+//                        if (resp.isSuccessful) {
+//                            resp.body()?.items?.firstOrNull()?.let { item ->
+//                                val stat = item.stats?.firstOrNull()
+//                                val currentMin = stat?.currentMinPrice ?: 0
+//                                val recent = stat?.recentPrice ?: 0
+//                                val unitPrice = if (currentMin > 0) currentMin else recent
+//                                result[itemName] = ItemPriceInfo(
+//                                    name = item.name,
+//                                    price = unitPrice,
+//                                    icon = item.icon,
+//                                    bundleCount = item.bundleCount
+//                                )
+//                            }
+//                        }
+//                    }
+//                }
+//            } catch (e: Exception) {
+//                if (e is CancellationException) throw e
+//            }
+//            result
+//        }
+//    }
+
     private fun authorizationHeader(): OkHttpClient {
         val httpClient = OkHttpClient.Builder()
         httpClient.addInterceptor { chain ->
