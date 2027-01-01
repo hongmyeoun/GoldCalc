@@ -58,4 +58,43 @@ class MarketPriceStorage @Inject constructor(
     fun getGreatSuccess(): Float {
         return prefs.getFloat(KEY_GREAT_SUCCESS, 0f)
     }
+
+    // MarketPriceStorage.kt 내부에 추가
+    data class ExpeditionEtcSetting(
+        val adventureDays: Int = 0,
+        val worldBossTier: Int = 1,
+        val isWorldBossChecked: Boolean = false,
+        val lifeDays: Int = 0,
+        val customEnergyStr: String = "",
+        val salesMode: String = "직접",
+        val selectedRecipeName: String? = null,
+        val ownerCharName: String = "" // 원정대 공통 골드를 적용받은 캐릭터명 (중복 합산 방지)
+    )
+
+    fun saveExpeditionEtcSetting(setting: ExpeditionEtcSetting) {
+        prefs.edit()
+            .putInt("exp_adventure_days", setting.adventureDays)
+            .putInt("exp_wb_tier", setting.worldBossTier)
+            .putBoolean("exp_wb_checked", setting.isWorldBossChecked)
+            .putInt("exp_life_days", setting.lifeDays)
+            .putString("exp_custom_energy", setting.customEnergyStr)
+            .putString("exp_sales_mode", setting.salesMode)
+            .putString("exp_selected_recipe", setting.selectedRecipeName)
+            .putString("exp_owner_char", setting.ownerCharName)
+            .apply()
+    }
+
+    fun loadExpeditionEtcSetting(): ExpeditionEtcSetting {
+        return ExpeditionEtcSetting(
+            adventureDays = prefs.getInt("exp_adventure_days", 0),
+            worldBossTier = prefs.getInt("exp_wb_tier", 1),
+            isWorldBossChecked = prefs.getBoolean("exp_wb_checked", false),
+            lifeDays = prefs.getInt("exp_life_days", 0),
+            customEnergyStr = prefs.getString("exp_custom_energy", "") ?: "",
+            salesMode = prefs.getString("exp_sales_mode", "직접") ?: "직접",
+            selectedRecipeName = prefs.getString("exp_selected_recipe", null),
+            ownerCharName = prefs.getString("exp_owner_char", "") ?: ""
+        )
+    }
+
 }

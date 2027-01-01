@@ -10,6 +10,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -72,7 +74,14 @@ fun ETCGold(
             onRefreshClick = { viewModel.refreshMarketPrices() }
         )
 
-        // 2. 가디언 프론티어
+        // 2. [캐릭터 전용] 섹션 헤더
+        SectionHeader(
+            title = "캐릭터 주간 수익",
+            badgeText = "캐릭터 개별",
+            badgeColor = Color(0xFF64B5F6)
+        )
+
+        // 가디언 프론티어 (캐릭터 전용)
         CompactStepperCard(
             title = "가디언 프론티어",
             subtitle = "1레벨 보석 ${viewModel.guardianGems}개",
@@ -82,54 +91,147 @@ fun ETCGold(
             onIncrease = { viewModel.updateGuardianStage(1) }
         )
 
-        // 3. 모험의 섬
-        CompactStepperCard(
-            title = "모험의 섬",
-            subtitle = "1레벨 보석 ${viewModel.adventureGems}개",
-            gold = viewModel.adventureGold,
-            valueText = "${viewModel.adventureDays}일",
-            onDecrease = { viewModel.updateAdventureDays(-1) },
-            onIncrease = { viewModel.updateAdventureDays(1) }
-        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Divider(color = Color.White.copy(alpha = 0.08f), thickness = 1.dp)
 
-        // 4. 월드보스
-        WorldBossCard(
-            tier = viewModel.worldBossTier,
-            isChecked = viewModel.isWorldBossChecked,
-            gold = viewModel.worldBossGold,
-            reward = viewModel.worldBossReward,
-            onCheckedChange = { viewModel.updateWorldBossChecked(it) },
-            onDecreaseTier = { viewModel.updateWorldBossTier(-1) },
-            onIncreaseTier = { viewModel.updateWorldBossTier(1) }
-        )
+        // 3. [원정대 공유] 섹션 (대표 캐릭터면 기본 펼침, 부캐릭터면 기본 접힘)
+        val isMainChar = viewModel.isMainExpeditionCharacter
+        val mainCharName = viewModel.highestCombatPowerCharName
+        var isExpeditionExpanded by remember(isMainChar) { mutableStateOf(isMainChar) }
 
+        // 접힘/펼침 토글 가능한 원정대 섹션 헤더 카드
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { isExpeditionExpanded = !isExpeditionExpanded },
+            shape = RoundedCornerShape(10.dp),
+            color = if (isExpeditionExpanded) Color.Transparent else LightGrayBG,
+            border = if (isExpeditionExpanded) null else BorderStroke(1.dp, ActiveGoldColor.copy(alpha = 0.35f))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (isExpeditionExpanded) 2.dp else 14.dp,
+                        vertical = if (isExpeditionExpanded) 2.dp else 12.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "원정대 주간 수익",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(ActiveGoldColor.copy(alpha = 0.16f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "원정대 공유",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ActiveGoldColor
+                            )
+                        }
+                    }
 
-        // 5. 생활 (생명의 기운)
-        LifeEnergyCard(
-            lifeDays = viewModel.lifeDays,
-            customEnergyStr = viewModel.customEnergyStr,
-            totalLifeStones = viewModel.totalLifeStones,
-            salesMode = viewModel.salesMode,
-            feeReduction = viewModel.feeReduction,
-            greatSuccess = viewModel.greatSuccess,
-            selectedRecipeName = viewModel.selectedRecipeResult?.recipe?.name,
-            lifeGold = viewModel.lifeGold,
-            directSaleGold = viewModel.directSaleGold,
-            textFieldColors = textFieldColors,
-            onDecreaseDays = { viewModel.updateLifeDays(-1) },
-            onIncreaseDays = { viewModel.updateLifeDays(1) },
-            onCustomEnergyChange = { viewModel.updateCustomEnergy(it) },
-            onSalesModeChange = { viewModel.updateSalesMode(it) },
-            onOpenEstateDialog = { showEstateDialog = true },
-            onOpenCraftDialog = { showCraftDialog = true }
-        )
+                    if (!isExpeditionExpanded) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "대표 캐릭터($mainCharName) 기준 관리 중 · 현재 합계 ${viewModel.expeditionSharedGold.formatWithCommas()}G",
+                            fontSize = 11.sp,
+                            color = Color.LightGray,
+                            maxLines = 1
+                        )
+                    }
+                }
 
-        // 6. 계산된 수익 일괄 반영 버튼
+                // 접힘/펼침 상태 안내 텍스트 + 화살표 아이콘
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (isExpeditionExpanded) "접기" else "펼쳐보기",
+                        fontSize = 11.sp,
+                        color = ActiveGoldColor,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Icon(
+                        imageVector = if (isExpeditionExpanded) {
+                            Icons.Default.KeyboardArrowUp
+                        } else {
+                            Icons.Default.KeyboardArrowDown
+                        },
+                        contentDescription = if (isExpeditionExpanded) "접기" else "펼쳐보기",
+                        tint = ActiveGoldColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        // 펼쳐졌을 때만 모험의 섬 · 월드보스 · 생활 카드 노출
+        androidx.compose.animation.AnimatedVisibility(visible = isExpeditionExpanded) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CompactStepperCard(
+                    title = "모험의 섬",
+                    subtitle = "1레벨 보석 ${viewModel.adventureGems}개",
+                    gold = viewModel.adventureGold,
+                    valueText = "${viewModel.adventureDays}일",
+                    onDecrease = { viewModel.updateAdventureDays(-1) },
+                    onIncrease = { viewModel.updateAdventureDays(1) }
+                )
+
+                WorldBossCard(
+                    tier = viewModel.worldBossTier,
+                    tierRangeText = viewModel.worldBossTierRangeText,
+                    isChecked = viewModel.isWorldBossChecked,
+                    gold = viewModel.worldBossGold,
+                    reward = viewModel.worldBossReward,
+                    onCheckedChange = { viewModel.updateWorldBossChecked(it) },
+                    onDecreaseTier = { viewModel.updateWorldBossTier(-1) },
+                    onIncreaseTier = { viewModel.updateWorldBossTier(1) }
+                )
+
+                LifeEnergyCard(
+                    lifeDays = viewModel.lifeDays,
+                    customEnergyStr = viewModel.customEnergyStr,
+                    totalLifeStones = viewModel.totalLifeStones,
+                    salesMode = viewModel.salesMode,
+                    feeReduction = viewModel.feeReduction,
+                    greatSuccess = viewModel.greatSuccess,
+                    selectedRecipeName = viewModel.selectedRecipeResult?.recipe?.name,
+                    lifeGold = viewModel.lifeGold,
+                    directSaleGold = viewModel.directSaleGold,
+                    textFieldColors = textFieldColors,
+                    onDecreaseDays = { viewModel.updateLifeDays(-1) },
+                    onIncreaseDays = { viewModel.updateLifeDays(1) },
+                    onCustomEnergyChange = { viewModel.updateCustomEnergy(it) },
+                    onSalesModeChange = { viewModel.updateSalesMode(it) },
+                    onOpenEstateDialog = { showEstateDialog = true },
+                    onOpenCraftDialog = { showCraftDialog = true }
+                )
+            }
+        }
+
+        // 4. 계산된 수익 일괄 반영 버튼 (대표 캐릭터 vs 부캐릭터 구분 표시)
+        val charGold = viewModel.guardianGold
+        val expGold = viewModel.expeditionSharedGold
         val totalCalculated = viewModel.totalCalculatedTradeable
         Button(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp),
+                .height(48.dp),
             shape = RoundedCornerShape(10.dp),
             colors = ButtonDefaults.buttonColors(containerColor = GreenQual),
             onClick = {
@@ -137,13 +239,106 @@ fun ETCGold(
                 onDone()
             }
         ) {
-            Text(
-                text = "위 수익 합계(${totalCalculated.formatWithCommas()} G) 유통 추가에 반영",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "총 ${totalCalculated.formatWithCommas()} G 유통 추가에 반영",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    text = if (isMainChar) {
+                        "캐릭터 ${charGold.formatWithCommas()}G + 원정대 ${expGold.formatWithCommas()}G"
+                    } else {
+                        "캐릭터 전용 수익만 반영 (원정대 수익은 $mainCharName 관리)"
+                    },
+                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
         }
+
+
+//        // 3. [원정대 공유] 섹션 헤더
+//        val ownerName = viewModel.expeditionOwnerCharName
+//        SectionHeader(
+//            title = "원정대 주간 수익",
+//            badgeText = if (ownerName.isNotEmpty()) "원정대 공유 · 반영: $ownerName" else "원정대 공유",
+//            badgeColor = ActiveGoldColor
+//        )
+//
+//        // 모험의 섬 (원정대 공유)
+//        CompactStepperCard(
+//            title = "모험의 섬",
+//            subtitle = "1레벨 보석 ${viewModel.adventureGems}개",
+//            gold = viewModel.adventureGold,
+//            valueText = "${viewModel.adventureDays}일",
+//            onDecrease = { viewModel.updateAdventureDays(-1) },
+//            onIncrease = { viewModel.updateAdventureDays(1) }
+//        )
+//
+//        // 월드보스 (원정대 공유)
+//        WorldBossCard(
+//            tier = viewModel.worldBossTier,
+//            tierRangeText = viewModel.worldBossTierRangeText,
+//            isChecked = viewModel.isWorldBossChecked,
+//            gold = viewModel.worldBossGold,
+//            reward = viewModel.worldBossReward,
+//            onCheckedChange = { viewModel.updateWorldBossChecked(it) },
+//            onDecreaseTier = { viewModel.updateWorldBossTier(-1) },
+//            onIncreaseTier = { viewModel.updateWorldBossTier(1) }
+//        )
+//
+//        // 생활 (원정대 공유)
+//        LifeEnergyCard(
+//            lifeDays = viewModel.lifeDays,
+//            customEnergyStr = viewModel.customEnergyStr,
+//            totalLifeStones = viewModel.totalLifeStones,
+//            salesMode = viewModel.salesMode,
+//            feeReduction = viewModel.feeReduction,
+//            greatSuccess = viewModel.greatSuccess,
+//            selectedRecipeName = viewModel.selectedRecipeResult?.recipe?.name,
+//            lifeGold = viewModel.lifeGold,
+//            directSaleGold = viewModel.directSaleGold,
+//            textFieldColors = textFieldColors,
+//            onDecreaseDays = { viewModel.updateLifeDays(-1) },
+//            onIncreaseDays = { viewModel.updateLifeDays(1) },
+//            onCustomEnergyChange = { viewModel.updateCustomEnergy(it) },
+//            onSalesModeChange = { viewModel.updateSalesMode(it) },
+//            onOpenEstateDialog = { showEstateDialog = true },
+//            onOpenCraftDialog = { showCraftDialog = true }
+//        )
+//
+//        // 4. 계산된 수익 일괄 반영 버튼 (캐릭터 + 원정대 내역 명시)
+//        val charGold = viewModel.guardianGold
+//        val expGold = viewModel.expeditionSharedGold
+//        val totalCalculated = viewModel.totalCalculatedTradeable
+//        Button(
+//            modifier = Modifier
+//                .fillMaxWidth()
+//                .height(48.dp),
+//            shape = RoundedCornerShape(10.dp),
+//            colors = ButtonDefaults.buttonColors(containerColor = GreenQual),
+//            onClick = {
+//                viewModel.applyCalculatedEtcToPlusGold()
+//                onDone()
+//            }
+//        ) {
+//            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+//                Text(
+//                    text = "총 ${totalCalculated.formatWithCommas()} G 유통 추가에 반영",
+//                    fontSize = 14.sp,
+//                    fontWeight = FontWeight.Bold,
+//                    color = Color.White
+//                )
+//                Text(
+//                    text = "캐릭터 ${charGold.formatWithCommas()}G + 원정대 ${expGold.formatWithCommas()}G",
+//                    fontSize = 11.sp,
+//                    color = Color.White.copy(alpha = 0.85f)
+//                )
+//            }
+//        }
+
 
         // 7. 직접 입력 카드 (유통 / 귀속 분리)
         DirectGoldInputCard(
@@ -184,6 +379,42 @@ fun ETCGold(
         )
     }
 }
+
+@Composable
+private fun SectionHeader(
+    title: String,
+    badgeText: String,
+    badgeColor: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(badgeColor.copy(alpha = 0.16f))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Text(
+                text = badgeText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = badgeColor
+            )
+        }
+    }
+}
+
 
 @Composable
 private fun MarketPriceHeader(
@@ -258,6 +489,7 @@ private fun MarketPriceHeader(
 @Composable
 private fun WorldBossCard(
     tier: Int,
+    tierRangeText: String,
     isChecked: Boolean,
     gold: Int,
     reward: WeeklyEtcRewards.WorldBossReward?,
@@ -284,12 +516,20 @@ private fun WorldBossCard(
                     modifier = Modifier.clickable { onCheckedChange(!isChecked) }
                 ) {
                     Column {
-                        Text(
-                            text = "월드보스",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isChecked) Color.White else Color.Gray
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "월드보스",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isChecked) Color.White else Color.Gray
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "($tierRangeText)",
+                                fontSize = 11.sp,
+                                color = if (isChecked) Color.LightGray else Color.Gray
+                            )
+                        }
                         Spacer(modifier = Modifier.height(3.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             GoldImage(gold = gold, isBound = false, modifier = Modifier.size(14.dp))
@@ -314,12 +554,14 @@ private fun WorldBossCard(
                         modifier = Modifier.size(24.dp)
                     )
                 }
+
                 CompactStepperControl(
                     valueText = "${tier}단계",
                     onDecrease = onDecreaseTier,
                     onIncrease = onIncreaseTier
                 )
             }
+
             reward?.let { r ->
                 val detailText = when {
                     tier >= 8 -> "거래가능: 보석 ${r.radiantGems} · 파괴 ${r.destructionStones} · 수호 ${r.guardianStones} · 보구핵 ${r.armorCore} · 장신구핵 ${r.accessoryCore}"

@@ -161,4 +161,18 @@ object WeeklyEtcRewards {
         return total.toInt()
     }
 
+    fun getWorldBossTierRangeText(tier: Int): String {
+        return when (tier) {
+            1 -> "0 ~ 1,099"
+            2 -> "1,100 ~ 2,199"
+            3 -> "2,200 ~ 4,749"
+            4 -> "4,750 ~ 6,099"
+            5 -> "6,100 ~ 7,499"
+            6 -> "7,500 ~ 9,599"
+            7 -> "9,600 ~ 12,699"
+            8 -> "12,700 ~ 16,099"
+            9 -> "16,100 ~"
+            else -> ""
+        }
+    }
 }
