@@ -42,9 +42,14 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM, sdVM: ShadowRaidVM, eventVM: EventRa
     if (viewModel.cathedralCheck) {
         RaidCard(
             bossImg = R.drawable.abyss_dungeon_cathedral,
+            raidName = cathedral.name,
+            isCompanionMode = cathedral.isCompanionMode,
+            difficultySummary = if (cathedral.onePhase.level == cathedral.twoPhase.level) cathedral.onePhase.level else "${cathedral.onePhase.level}/${cathedral.twoPhase.level}",
+            tradeableTotal = cathedral.tradeableGold,
+            boundTotal = cathedral.boundGold,
+            isGoldCheck = cathedral.isGoldCheck,
             isRotated = cathedralRotated,
             rotaR = cathedralRotaR,
-            raidName = cathedral.name,
             onClick = { cathedralRotated = !cathedralRotated },
             phaseCard = {
                 TwoPhase(

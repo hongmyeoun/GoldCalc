@@ -37,7 +37,9 @@ fun CheckLists(
             when (tabName) {
                 Raid.Name.SHADOW -> {
                     TitleCard(
-                        raidImg = R.drawable.shadow_icon,
+                        raidImg = R.drawable.shadow_bg,
+                        title = "그림자 레이드",
+                        iconImg = R.drawable.shadow_icon_s,
                         tradeableGold = sdVM.tradeableGold,
                         boundGold = sdVM.boundGold
                     ) {
@@ -47,7 +49,9 @@ fun CheckLists(
 
                 Raid.Name.ABYSS_DUNGEON -> {
                     TitleCard(
-                        raidImg = R.drawable.abyss_dungeon_icon,
+                        raidImg = R.drawable.abyss_dungeon_bg,
+                        title = "어비스 던전",
+                        iconImg = R.drawable.abyss_dungeon_icon_s,
                         tradeableGold = adVM.tradeableGold,
                         boundGold = adVM.boundGold
                     ) {

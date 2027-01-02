@@ -39,9 +39,14 @@ fun Event(viewModel: EventRaidVM, adVM: AbyssDungeonVM, sdVM: ShadowRaidVM) {
     if (viewModel.eventCheck) {
         RaidCard(
             bossImg = R.drawable.event,
+            raidName = viewModel.event.name,
+            isCompanionMode = viewModel.event.isCompanionMode,
+            difficultySummary = viewModel.event.onePhase.level,
+            tradeableTotal = viewModel.event.tradeableGold,
+            boundTotal = viewModel.event.boundGold,
+            isGoldCheck = viewModel.event.isGoldCheck,
             isRotated = eventRotated,
             rotaR = eventRotaR,
-            raidName = viewModel.event.name,
             onClick = { eventRotated = !eventRotated },
             phaseCard = {
                 OnePhase(

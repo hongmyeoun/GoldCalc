@@ -56,9 +56,14 @@ fun Shadow(viewModel: ShadowRaidVM, adVM: AbyssDungeonVM, eventVM: EventRaidVM) 
     if (viewModel.sercaCheck) {
         RaidCard(
             bossImg = R.drawable.shadow_serca,
+            raidName = serca.name,
+            isCompanionMode = serca.isCompanionMode,
+            difficultySummary = if (serca.onePhase.level == serca.twoPhase.level) serca.onePhase.level else "${serca.onePhase.level}/${serca.twoPhase.level}",
+            tradeableTotal = serca.tradeableGold,
+            boundTotal = serca.boundGold,
+            isGoldCheck = serca.isGoldCheck,
             isRotated = sercaRoatated,
             rotaR = sercaRotaR,
-            raidName = serca.name,
             onClick = { sercaRoatated = !sercaRoatated },
             phaseCard = {
                 TwoPhase(
@@ -133,9 +138,14 @@ fun Shadow(viewModel: ShadowRaidVM, adVM: AbyssDungeonVM, eventVM: EventRaidVM) 
     if (viewModel.belgardinCheck) {
         RaidCard(
             bossImg = R.drawable.shadow_belgardin,
+            raidName = belgardin.name,
+            isCompanionMode = belgardin.isCompanionMode,
+            difficultySummary = if (belgardin.onePhase.level == belgardin.twoPhase.level) belgardin.onePhase.level else "${belgardin.onePhase.level}/${belgardin.twoPhase.level}",
+            tradeableTotal = belgardin.tradeableGold,
+            boundTotal = belgardin.boundGold,
+            isGoldCheck = belgardin.isGoldCheck,
             isRotated = belgardinRoatated,
             rotaR = belgardinRotaR,
-            raidName = belgardin.name,
             onClick = { belgardinRoatated = !belgardinRoatated },
             phaseCard = {
                 TwoPhase(
