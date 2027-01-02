@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -278,6 +279,7 @@ fun ExtraGoldToggleCard(
     }
 }
 
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun GuardianFrontierProgress(
     enabled: Boolean,
@@ -316,6 +318,11 @@ fun GuardianFrontierProgress(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    GlideImage(
+                        model = R.drawable.guardian_frontier_icon_s,
+                        contentDescription = "가디언 프론티어",
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
                         text = "가디언 프론티어",
                         fontSize = 13.sp,

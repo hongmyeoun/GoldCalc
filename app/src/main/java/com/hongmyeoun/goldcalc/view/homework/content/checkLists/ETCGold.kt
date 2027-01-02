@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
+import com.hongmyeoun.goldcalc.R
 import com.hongmyeoun.goldcalc.model.common.formatWithCommas
 import com.hongmyeoun.goldcalc.model.homework.WeeklyEtcRewards
 import com.hongmyeoun.goldcalc.ui.theme.GreenQual
@@ -266,6 +267,7 @@ fun ETCGold(
     }
 }
 
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun GuardianFrontierCard(
     stage: Int,
@@ -293,12 +295,22 @@ private fun GuardianFrontierCard(
                     .clickable(enabled = stage > 0) { onCheckedChange(!isChecked) }
             ) {
                 Column {
-                    Text(
-                        text = "가디언 프론티어",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isChecked) Color.White else Color.Gray
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        GlideImage(
+                            model = R.drawable.guardian_frontier_icon_s,
+                            contentDescription = "가디언 프론티어",
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "가디언 프론티어",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isChecked) Color.White else Color.Gray
+                        )
+                    }
                     Spacer(modifier = Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -447,6 +459,7 @@ private fun MarketPriceHeader(
         }
     }
 }
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun WorldBossCard(
     tier: Int,
@@ -478,6 +491,12 @@ private fun WorldBossCard(
                 ) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            GlideImage(
+                                model = R.drawable.world_boss_icon_s,
+                                contentDescription = "월드보스",
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "월드보스",
                                 fontSize = 15.sp,
