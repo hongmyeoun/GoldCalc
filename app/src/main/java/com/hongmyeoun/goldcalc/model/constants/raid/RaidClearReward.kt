@@ -38,11 +38,19 @@ data class PhaseRewardUiModel(
 data class RaidRewardSummaryUiModel(
     val totalClearTradeableGold: Int,
     val totalClearBoundGold: Int,
+    val netTradeableGold: Int,
+    val netBoundGold: Int,
     val totalSeeMoreCost: Int,
     val totalClearDestruction: Int,
     val totalClearGuardian: Int,
     val totalSeeMoreDestruction: Int,
     val totalSeeMoreGuardian: Int,
+    val clearCores: Map<String, Int>,
+    val seeMoreCores: Map<String, Int>,
+    val clearGears: Map<String, Int>,
+    val seeMoreGears: Map<String, Int>,
+    val clearExtraItems: Map<String, Int>,
+    val seeMoreExtraItems: Map<String, Int>,
     val totalMedal: Int
 )
 
@@ -84,13 +92,13 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(20, 60, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 1300, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(35, 105, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(20, 60, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 1300),
+                        seeMoreReward = RewardBundle(35, 105, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(30, 90, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 2100, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(50, 150, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(30, 90, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 2100),
+                        seeMoreReward = RewardBundle(50, 150, "전설~고대 코어", 3, "영웅~전설 장신구", 2, 0)
                     )
                 )
             ),
@@ -101,13 +109,13 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(35, 105, "전설~고대 코어", 4, "전설~유물 장신구", 2, 1300, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(60, 180, "전설~고대 코어", 4, "전설~유물 장신구", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(35, 105, "전설~고대 코어", 4, "전설~유물 장신구", 2, 1300),
+                        seeMoreReward = RewardBundle(60, 180, "전설~고대 코어", 4, "전설~유물 장신구", 2, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(50, 150, "전설~고대 코어", 4, "전설~유물 장신구", 2, 2100, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(80, 240, "전설~고대 코어", 4, "전설~유물 장신구", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(50, 150, "전설~고대 코어", 4, "전설~유물 장신구", 2, 2100),
+                        seeMoreReward = RewardBundle(80, 240, "전설~고대 코어", 4, "전설~유물 장신구", 2, 0)
                     )
                 )
             ),
@@ -118,15 +126,14 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(40, 120, "전설~고대 코어", 5, "유물~고대 장신구", 3, 1300, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(70, 210, "전설~고대 코어", 5, "유물~고대 장신구", 3, 0, listOf("에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운")
+                        clearReward = RewardBundle(40, 120, "전설~고대 코어", 5, "유물~고대 장신구", 3, 1300),
+                        seeMoreReward = RewardBundle(70, 210, "전설~고대 코어", 5, "유물~고대 장신구", 3, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(60, 180, "전설~고대 코어", 5, "유물~고대 장신구", 3, 2100, listOf("고대 보구 조율석 2개", "고대 장신구 조율석 6개", "에스더의 기운")),
-                        seeMoreReward = RewardBundle(90, 270, "전설~고대 코어", 5, "유물~고대 장신구", 3, 0, listOf("고대 보구 조율석 2개", "고대 장신구 조율석 6개", "에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운", "고통의 마녀 빗자루", "비명의 마녀 빗자루", "가시의 마녀 빗자루", "코르부스의 황금 가시 이동 효과 상자")
+                        clearReward = RewardBundle(60, 180, "전설~고대 코어", 5, "유물~고대 장신구", 3, 2100, listOf("보구 조율석 2개", "장신구 조율석 6개")),
+                        seeMoreReward = RewardBundle(90, 270, "전설~고대 코어", 5, "유물~고대 장신구", 3, 0, listOf("보구 조율석 2개", "장신구 조율석 6개")),
+                        specialDrops = listOf("고통의 마녀 빗자루", "비명의 마녀 빗자루", "가시의 마녀 빗자루", "코르부스의 황금 가시 이동 효과 상자")
                     )
                 )
             )
@@ -158,13 +165,13 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(35, 105, "전설~고대 코어", 4, "영웅~전설 장비", 2, 1700, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(60, 180, "전설~고대 코어", 4, "영웅~전설 장비", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(35, 105, "전설~고대 코어", 4, "영웅~전설 장비", 2, 1700),
+                        seeMoreReward = RewardBundle(60, 180, "전설~고대 코어", 4, "영웅~전설 장비", 2, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(50, 150, "전설~고대 코어", 4, "영웅~전설 장비", 2, 2700, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(80, 240, "전설~고대 코어", 4, "영웅~전설 장비", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(50, 150, "전설~고대 코어", 4, "영웅~전설 장비", 2, 2700),
+                        seeMoreReward = RewardBundle(80, 240, "전설~고대 코어", 4, "영웅~전설 장비", 2, 0)
                     )
                 )
             ),
@@ -175,13 +182,13 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(40, 120, "전설~고대 코어", 5, "전설~고대 장비", 2, 1700, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(65, 195, "전설~고대 코어", 5, "전설~고대 장비", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(40, 120, "전설~고대 코어", 5, "전설~고대 장비", 2, 1700),
+                        seeMoreReward = RewardBundle(65, 195, "전설~고대 코어", 5, "전설~고대 장비", 2, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(60, 180, "전설~고대 코어", 5, "전설~고대 장비", 2, 2700, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(90, 270, "전설~고대 코어", 5, "전설~고대 장비", 2, 0, listOf("에스더의 기운"))
+                        clearReward = RewardBundle(60, 180, "전설~고대 코어", 5, "전설~고대 장비", 2, 2700),
+                        seeMoreReward = RewardBundle(90, 270, "전설~고대 코어", 5, "전설~고대 장비", 2, 0)
                     )
                 )
             ),
@@ -192,15 +199,14 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(45, 135, "전설~고대 코어", 5, "유물~고대 장비", 3, 1700, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(70, 210, "전설~고대 코어", 5, "유물~고대 장비", 3, 0, listOf("에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운")
+                        clearReward = RewardBundle(45, 135, "전설~고대 코어", 5, "유물~고대 장비", 3, 1700),
+                        seeMoreReward = RewardBundle(70, 210, "전설~고대 코어", 5, "유물~고대 장비", 3, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(70, 210, "전설~고대 코어", 5, "유물~고대 장비", 3, 2700, listOf("고대 무기 조율석 2개", "고대 방어구 조율석 6개", "에스더의 기운")),
-                        seeMoreReward = RewardBundle(110, 330, "전설~고대 코어", 5, "유물~고대 장비", 3, 0, listOf("고대 무기 조율석 2개", "고대 방어구 조율석 6개", "에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운", "MVP 배경 거룩한 안식의 묘원")
+                        clearReward = RewardBundle(70, 210, "전설~고대 코어", 5, "유물~고대 장비", 3, 2700, listOf("무기 조율석 2개", "방어구 조율석 6개")),
+                        seeMoreReward = RewardBundle(110, 330, "전설~고대 코어", 5, "유물~고대 장비", 3, 0, listOf("무기 조율석 2개", "방어구 조율석 6개")),
+                        specialDrops = listOf("MVP 배경 거룩한 안식의 묘원")
                     )
                 )
             )
@@ -232,15 +238,13 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(20, 60, "전설~고대 코어", 3, "영웅~전설 장비/장신구", 2, 1300, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(35, 105, "전설~고대 코어", 3, "희귀~영웅 장비/장신구", 2, 0, listOf("에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운")
+                        clearReward = RewardBundle(20, 60, "전설~고대 코어", 3, "영웅~전설 장비/장신구", 2, 1300),
+                        seeMoreReward = RewardBundle(35, 105, "전설~고대 코어", 3, "영웅~전설 장비/장신구", 2, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(30, 90, "전설~고대 코어", 3, "희귀~영웅 장비/장신구", 2, 2100, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(50, 150, "전설~고대 코어", 3, "희귀~영웅 장비/장신구", 2, 0, listOf("에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운")
+                        clearReward = RewardBundle(30, 90, "전설~고대 코어", 3, "영웅~전설 장비/장신구", 2, 2100),
+                        seeMoreReward = RewardBundle(50, 150, "전설~고대 코어", 3, "영웅~전설 장비/장신구", 2, 0)
                     )
                 )
             ),
@@ -251,15 +255,13 @@ object RaidClearRewardData {
                 phases = listOf(
                     PhaseRewardDetail(
                         phase = 1,
-                        clearReward = RewardBundle(35, 105, "전설~고대 코어", 4, "전설~고대 장비/장신구", 2, 1300, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(60, 180, "전설~고대 코어", 4, "희귀~영웅 장비/장신구", 2, 0, listOf("에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운")
+                        clearReward = RewardBundle(35, 105, "전설~고대 코어", 4, "전설~고대 장비/장신구", 2, 1300),
+                        seeMoreReward = RewardBundle(60, 180, "전설~고대 코어", 4, "전설~고대 장비/장신구", 2, 0)
                     ),
                     PhaseRewardDetail(
                         phase = 2,
-                        clearReward = RewardBundle(50, 150, "전설~고대 코어", 4, "희귀~영웅 장비/장신구", 2, 2100, listOf("에스더의 기운")),
-                        seeMoreReward = RewardBundle(80, 240, "전설~고대 코어", 4, "희귀~영웅 장비/장신구", 2, 0, listOf("에스더의 기운")),
-                        specialDrops = listOf("에스더의 기운")
+                        clearReward = RewardBundle(50, 150, "전설~고대 코어", 4, "전설~고대 장비/장신구", 2, 2100),
+                        seeMoreReward = RewardBundle(80, 240, "전설~고대 코어", 4, "전설~고대 장비/장신구", 2, 0)
                     )
                 )
             )
@@ -330,19 +332,29 @@ object RaidClearRewardData {
             }
         }
 
-        val phases = diffReward?.phases?.map { pd ->
+        val totalPhasesCount = diffReward?.phases?.size ?: 0
+        val phases = diffReward?.phases?.mapIndexed { index, pd ->
             val (tg, bg, smc) = getGold(pd.phase)
-            val cr = if (isCompanionMode) pd.clearReward.copy(extraItems = pd.clearReward.extraItems.filter { !it.contains("에스더의 기운") }) else pd.clearReward
-            val sr = if (isCompanionMode) pd.seeMoreReward.copy(extraItems = pd.seeMoreReward.extraItems.filter { !it.contains("에스더의 기운") }) else pd.seeMoreReward
-            val sd = if (isCompanionMode) pd.specialDrops.filter { !it.contains("에스더의 기운") } else pd.specialDrops
+            val isFinalPhase = index == totalPhasesCount - 1
+            val baseDrops = if (isCompanionMode) {
+                pd.specialDrops.filter { !it.contains("에스더의 기운") }
+            } else {
+                pd.specialDrops
+            }
+            val finalSpecialDrops = if (!isCompanionMode && isFinalPhase) {
+                if (!baseDrops.contains("에스더의 기운")) listOf("에스더의 기운") + baseDrops else baseDrops
+            } else {
+                baseDrops.filter { !it.contains("에스더의 기운") }
+            }
+
             PhaseRewardUiModel(
                 phase = pd.phase,
                 clearTradeableGold = tg,
                 clearBoundGold = bg,
                 seeMoreCost = smc,
-                clearReward = cr,
-                seeMoreReward = sr,
-                specialDrops = sd
+                clearReward = pd.clearReward,
+                seeMoreReward = pd.seeMoreReward,
+                specialDrops = finalSpecialDrops
             )
         } ?: emptyList()
 
@@ -354,6 +366,23 @@ object RaidClearRewardData {
         var totalDestructSeeMore = 0
         var totalGuardianSeeMore = 0
         var totalMedal = 0
+        val clearCoresMap = mutableMapOf<String, Int>()
+        val seeMoreCoresMap = mutableMapOf<String, Int>()
+        val clearGearsMap = mutableMapOf<String, Int>()
+        val seeMoreGearsMap = mutableMapOf<String, Int>()
+        val clearExtraMap = mutableMapOf<String, Int>()
+        val seeMoreExtraMap = mutableMapOf<String, Int>()
+
+        fun parseExtraItem(extraStr: String): Pair<String, Int> {
+            val tokens = extraStr.trim().split(" ")
+            if (tokens.size >= 2) {
+                val lastToken = tokens.last()
+                val count = lastToken.replace("개", "").toIntOrNull() ?: 1
+                val name = tokens.dropLast(1).joinToString(" ")
+                return Pair(name, count)
+            }
+            return Pair(extraStr, 1)
+        }
 
         phases.forEach { p ->
             totalTradeable += p.clearTradeableGold
@@ -364,16 +393,62 @@ object RaidClearRewardData {
             totalDestructSeeMore += p.seeMoreReward.destructionStone
             totalGuardianSeeMore += p.seeMoreReward.guardianStone
             totalMedal += p.clearReward.clearMedal
+
+            if (p.clearReward.coreCount > 0) {
+                clearCoresMap[p.clearReward.coreLabel] = clearCoresMap.getOrDefault(p.clearReward.coreLabel, 0) + p.clearReward.coreCount
+            }
+            if (p.seeMoreReward.coreCount > 0) {
+                seeMoreCoresMap[p.seeMoreReward.coreLabel] = seeMoreCoresMap.getOrDefault(p.seeMoreReward.coreLabel, 0) + p.seeMoreReward.coreCount
+            }
+            if (p.clearReward.gearCount > 0) {
+                clearGearsMap[p.clearReward.gearLabel] = clearGearsMap.getOrDefault(p.clearReward.gearLabel, 0) + p.clearReward.gearCount
+            }
+            if (p.seeMoreReward.gearCount > 0) {
+                seeMoreGearsMap[p.seeMoreReward.gearLabel] = seeMoreGearsMap.getOrDefault(p.seeMoreReward.gearLabel, 0) + p.seeMoreReward.gearCount
+            }
+            p.clearReward.extraItems.forEach { extra ->
+                val (itemName, count) = parseExtraItem(extra)
+                clearExtraMap[itemName] = clearExtraMap.getOrDefault(itemName, 0) + count
+            }
+            p.seeMoreReward.extraItems.forEach { extra ->
+                val (itemName, count) = parseExtraItem(extra)
+                seeMoreExtraMap[itemName] = seeMoreExtraMap.getOrDefault(itemName, 0) + count
+            }
+        }
+
+        var remainingCost = totalSeeMoreCost
+        var netBound = totalBound
+        if (remainingCost <= netBound) {
+            netBound -= remainingCost
+            remainingCost = 0
+        } else {
+            remainingCost -= netBound
+            netBound = 0
+        }
+        var netTradeable = totalTradeable
+        if (remainingCost <= netTradeable) {
+            netTradeable -= remainingCost
+            remainingCost = 0
+        } else {
+            netTradeable = 0
         }
 
         val summary = RaidRewardSummaryUiModel(
             totalClearTradeableGold = totalTradeable,
             totalClearBoundGold = totalBound,
+            netTradeableGold = netTradeable,
+            netBoundGold = netBound,
             totalSeeMoreCost = totalSeeMoreCost,
             totalClearDestruction = totalDestructClear,
             totalClearGuardian = totalGuardianClear,
             totalSeeMoreDestruction = totalDestructSeeMore,
             totalSeeMoreGuardian = totalGuardianSeeMore,
+            clearCores = clearCoresMap,
+            seeMoreCores = seeMoreCoresMap,
+            clearGears = clearGearsMap,
+            seeMoreGears = seeMoreGearsMap,
+            clearExtraItems = clearExtraMap,
+            seeMoreExtraItems = seeMoreExtraMap,
             totalMedal = totalMedal
         )
 

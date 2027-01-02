@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,7 +39,8 @@ fun RaidRewardDialog(
     initialCompanionMode: Boolean,
     onDismiss: () -> Unit
 ) {
-    val vm = remember(raidName, initialCompanionMode) { RaidRewardVM(raidName, initialCompanionMode) }
+    // 팝업 진입 시 항상 동료 모드(true)로 시작
+    val vm = remember(raidName) { RaidRewardVM(raidName = raidName, initialCompanionMode = true) }
     val uiState = vm.uiState
 
     var showRateInfo by remember { mutableStateOf(false) }
@@ -50,7 +52,7 @@ fun RaidRewardDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .heightIn(max = 750.dp)
+                .heightIn(max = 780.dp)
                 .background(Color(0xFF1A1D24), RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0xFFFFD54F).copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                 .padding(16.dp),
@@ -103,7 +105,7 @@ fun RaidRewardDialog(
 
             Divider(color = Color.White.copy(alpha = 0.12f))
 
-            // 2. 모드 및 난이도 선택 탭
+            // 2. 모드 (좌측 동료, 우측 파티) 및 난이도 선택 탭
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -117,14 +119,14 @@ fun RaidRewardDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     TabButton(
-                        text = "파티",
-                        selected = !vm.isCompanionMode,
-                        onClick = { vm.selectMode(false) }
-                    )
-                    TabButton(
                         text = "동료",
                         selected = vm.isCompanionMode,
                         onClick = { vm.selectMode(true) }
+                    )
+                    TabButton(
+                        text = "파티",
+                        selected = !vm.isCompanionMode,
+                        onClick = { vm.selectMode(false) }
                     )
                 }
 
@@ -186,13 +188,16 @@ fun RaidRewardDialog(
                 }
 
                 if (showRateInfo) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = "· 코어 드랍 확률:", fontSize = 11.sp, color = Color.LightGray, fontWeight = FontWeight.SemiBold)
+                    RateBadgeView(rateText = uiState.coreRateText)
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = "· 코어: ${uiState.coreRateText}", fontSize = 11.sp, color = Color.White.copy(alpha = 0.85f))
-                    Text(text = "· 장비/장신구: ${uiState.gearRateText}", fontSize = 11.sp, color = Color.White.copy(alpha = 0.85f))
+                    Text(text = "· 장비/장신구 드랍 확률:", fontSize = 11.sp, color = Color.LightGray, fontWeight = FontWeight.SemiBold)
+                    RateBadgeView(rateText = uiState.gearRateText)
                 }
             }
 
-            // 4. 관문별 보상 리스트 (LazyColumn)
+            // 4. 관문별 보상 리스트 (좌우 분할 비교 레이아웃)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -207,12 +212,13 @@ fun RaidRewardDialog(
                         seeMoreCost = phaseDetail.seeMoreCost,
                         clearReward = phaseDetail.clearReward,
                         seeMoreReward = phaseDetail.seeMoreReward,
-                        specialDrops = phaseDetail.specialDrops
+                        specialDrops = phaseDetail.specialDrops,
+                        vm = vm
                     )
                 }
             }
 
-            // 5. 하단 총합 요약 카드
+            // 5. 하단 전 관문 보상 총합 요약 (좌·우 2열 비교 개편)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
@@ -221,7 +227,7 @@ fun RaidRewardDialog(
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "전 관문 보상 총합 요약",
@@ -229,44 +235,266 @@ fun RaidRewardDialog(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFFFD54F)
                     )
+
+                    Divider(color = Color.White.copy(alpha = 0.08f))
+
+                    // 좌우 2열 비교 레이아웃
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
                         val sum = uiState.summary
-                        val goldStr = if (sum.totalClearTradeableGold > 0 && sum.totalClearBoundGold > 0) {
-                            "총 클리어 골드: ${sum.totalClearTradeableGold.formatWithCommas()}G + 귀속 ${sum.totalClearBoundGold.formatWithCommas()}G"
-                        } else if (sum.totalClearTradeableGold > 0) {
-                            "총 클리어 골드: ${sum.totalClearTradeableGold.formatWithCommas()}G"
-                        } else {
-                            "총 클리어 골드: 귀속 ${sum.totalClearBoundGold.formatWithCommas()}G"
-                        }
-                        Text(text = goldStr, fontSize = 11.sp, color = Color.White)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = "총 더보기 비용: ${uiState.summary.totalSeeMoreCost.formatWithCommas()}G", fontSize = 11.sp, color = Color.LightGray)
-                    }
-                    Divider(color = Color.White.copy(alpha = 0.08f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = "파괴석: 클리어 ${uiState.summary.totalClearDestruction} / 더보기 ${uiState.summary.totalSeeMoreDestruction}", fontSize = 11.sp, color = Color.White)
-                        Text(text = "수호석: 클리어 ${uiState.summary.totalClearGuardian} / 더보기 ${uiState.summary.totalSeeMoreGuardian}", fontSize = 11.sp, color = Color.White)
-                    }
-                    if (uiState.summary.totalMedal > 0) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+
+                        // 1. 좌측 컬럼: [기본 클리어 총합]
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(text = "클리어 메달: ${uiState.summary.totalMedal.formatWithCommas()}", fontSize = 11.sp, color = Color.White)
+                            Text(
+                                text = "[기본 클리어 총합]",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFFD54F)
+                            )
+
+                            // 총 클리어 골드 강조 박스 (height = 58.dp, label top, amount centered)
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(58.dp),
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFFFFD54F).copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                        .fillMaxSize(),
+                                    verticalArrangement = Arrangement.Top
+                                ) {
+                                    Text(text = "총 클리어 골드", fontSize = 10.sp, color = Color.LightGray)
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth(),
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        if (sum.totalClearTradeableGold > 0) {
+                                            Text(text = "유통 ${sum.totalClearTradeableGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                        }
+                                        if (sum.totalClearBoundGold > 0) {
+                                            Text(text = "귀속 ${sum.totalClearBoundGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD1C4E9), maxLines = 1)
+                                        }
+                                        if (sum.totalClearTradeableGold == 0 && sum.totalClearBoundGold == 0) {
+                                            Text(text = "0G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 재료 양끝 정렬 리스트 (클리어 메달 최하단 배치)
+                            SummaryRow(name = "파괴석", count = "${sum.totalClearDestruction.formatWithCommas()}개", vm = vm)
+                            SummaryRow(name = "수호석", count = "${sum.totalClearGuardian.formatWithCommas()}개", vm = vm)
+
+                            if (sum.clearCores.isNotEmpty()) {
+                                sum.clearCores.forEach { (label, count) ->
+                                    SummaryRow(name = label, count = "${count.formatWithCommas()}개", vm = vm)
+                                }
+                            }
+                            if (sum.clearGears.isNotEmpty()) {
+                                sum.clearGears.forEach { (label, count) ->
+                                    SummaryRow(name = label, count = "${count.formatWithCommas()}개", vm = vm)
+                                }
+                            }
+                            if (sum.clearExtraItems.isNotEmpty()) {
+                                sum.clearExtraItems.forEach { (item, count) ->
+                                    SummaryRow(name = item, count = "${count}개", vm = vm)
+                                }
+                            }
+                            if (sum.totalMedal > 0) {
+                                SummaryRow(name = "클리어 메달", count = "${sum.totalMedal.formatWithCommas()}개", vm = vm)
+                            }
+                        }
+
+                        // 가운데 세로 구분선
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White.copy(alpha = 0.1f))
+                        )
+
+                        // 2. 우측 컬럼: [더보기 포함 총합]
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "[더보기 포함 총합]",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF64B5F6)
+                            )
+
+                            // 순수 획득 골드 강조 박스 (height = 58.dp, label top, amount centered)
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(58.dp),
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFFFF6B6B).copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.4f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                        .fillMaxSize(),
+                                    verticalArrangement = Arrangement.Top
+                                ) {
+                                    Text(text = "순수 획득 골드 (더보기 -${sum.totalSeeMoreCost.formatWithCommas()}G)", fontSize = 9.sp, color = Color.LightGray)
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth(),
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        if (sum.netTradeableGold > 0) {
+                                            Text(text = "유통 ${sum.netTradeableGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                        }
+                                        if (sum.netBoundGold > 0) {
+                                            Text(text = "귀속 ${sum.netBoundGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD1C4E9), maxLines = 1)
+                                        }
+                                        if (sum.netTradeableGold == 0 && sum.netBoundGold == 0) {
+                                            Text(text = "0G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 재료 양끝 정렬 리스트 (클리어 메달 최하단 배치)
+                            SummaryRow(name = "파괴석", count = "총 ${(sum.totalClearDestruction + sum.totalSeeMoreDestruction).formatWithCommas()}개", vm = vm)
+                            SummaryRow(name = "수호석", count = "총 ${(sum.totalClearGuardian + sum.totalSeeMoreGuardian).formatWithCommas()}개", vm = vm)
+
+                            if (sum.clearCores.isNotEmpty() || sum.seeMoreCores.isNotEmpty()) {
+                                val allCoreKeys = (sum.clearCores.keys + sum.seeMoreCores.keys).distinct()
+                                allCoreKeys.forEach { label ->
+                                    val c = sum.clearCores[label] ?: 0
+                                    val s = sum.seeMoreCores[label] ?: 0
+                                    SummaryRow(name = label, count = "총 ${c + s}개", vm = vm)
+                                }
+                            }
+                            if (sum.clearGears.isNotEmpty() || sum.seeMoreGears.isNotEmpty()) {
+                                val allGearKeys = (sum.clearGears.keys + sum.seeMoreGears.keys).distinct()
+                                allGearKeys.forEach { label ->
+                                    val c = sum.clearGears[label] ?: 0
+                                    val s = sum.seeMoreGears[label] ?: 0
+                                    SummaryRow(name = label, count = "총 ${c + s}개", vm = vm)
+                                }
+                            }
+                            if (sum.clearExtraItems.isNotEmpty() || sum.seeMoreExtraItems.isNotEmpty()) {
+                                val allExtraKeys = (sum.clearExtraItems.keys + sum.seeMoreExtraItems.keys).distinct()
+                                allExtraKeys.forEach { extraKey ->
+                                    val c = sum.clearExtraItems[extraKey] ?: 0
+                                    val s = sum.seeMoreExtraItems[extraKey] ?: 0
+                                    SummaryRow(name = extraKey, count = "총 ${c + s}개", vm = vm)
+                                }
+                            }
+                            if (sum.totalMedal > 0) {
+                                SummaryRow(name = "클리어 메달", count = "${sum.totalMedal.formatWithCommas()}개", vm = vm)
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SummaryRow(
+    name: String,
+    count: String,
+    vm: RaidRewardVM
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                append("· ")
+                append(vm.getColoredRewardName(name))
+            },
+            fontSize = 11.sp,
+            maxLines = 1
+        )
+        Text(text = count, fontSize = 11.sp, color = Color(0xFFFFD54F), fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RateBadgeView(rateText: String) {
+    val parts = rateText.split(",").map { it.trim() }
+    val badges = mutableListOf<String>()
+    val pityList = mutableListOf<String>()
+
+    parts.forEach { part ->
+        if (part.startsWith("(") && (part.contains("확정") || part.contains("연속"))) {
+            pityList.add(part)
+        } else if (part.contains("(") && (part.contains("확정") || part.contains("연속"))) {
+            val idx = part.indexOf("(")
+            badges.add(part.substring(0, idx).trim())
+            pityList.add(part.substring(idx).trim())
+        } else {
+            badges.add(part)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            badges.forEach { badgeStr ->
+                val color = when {
+                    badgeStr.contains("희귀") -> Color(0xFF4FC3F7)
+                    badgeStr.contains("영웅") -> Color(0xFFBA68C8)
+                    badgeStr.contains("전설") -> Color(0xFFFFB74D)
+                    badgeStr.contains("유물") -> Color(0xFFFF7043)
+                    badgeStr.contains("고대") -> Color(0xFFE6CE9C)
+                    else -> Color.Gray
+                }
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = color.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, color.copy(alpha = 0.6f))
+                ) {
+                    Text(
+                        text = badgeStr,
+                        fontSize = 10.sp,
+                        color = color,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+        if (pityList.isNotEmpty()) {
+            Text(
+                text = pityList.joinToString(", "),
+                fontSize = 10.sp,
+                color = Color.LightGray
+            )
         }
     }
 }
@@ -298,6 +526,7 @@ private fun TabButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PhaseRewardCard(
     phase: Int,
@@ -306,18 +535,9 @@ private fun PhaseRewardCard(
     seeMoreCost: Int,
     clearReward: RewardBundle,
     seeMoreReward: RewardBundle,
-    specialDrops: List<String>
+    specialDrops: List<String>,
+    vm: RaidRewardVM
 ) {
-    val goldText = if (tradeableGold > 0 && boundGold > 0) {
-        "${tradeableGold.formatWithCommas()}G + 귀속 ${boundGold.formatWithCommas()}G"
-    } else if (tradeableGold > 0) {
-        "${tradeableGold.formatWithCommas()}G"
-    } else if (boundGold > 0) {
-        "귀속 ${boundGold.formatWithCommas()}G"
-    } else {
-        "0G"
-    }
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
@@ -328,45 +548,198 @@ private fun PhaseRewardCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // 상단 헤더: 관문 타이틀 & 구분선
+            Text(
+                text = "$phase 관문",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+
+            Divider(color = Color.White.copy(alpha = 0.12f))
+
+            // 좌우 2열 비교 레이아웃
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                Text(
-                    text = "$phase 관문",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // 1. 좌측 컬럼: [클리어 보상]
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
-                        text = "클리어: $goldText",
+                        text = "[클리어 보상]",
                         fontSize = 12.sp,
-                        color = Color(0xFFFFD54F),
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFD54F)
                     )
+
+                    // 클리어 골드 강조 박스 (height = 58.dp, label top, amount centered)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(58.dp),
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color(0xFFFFD54F).copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .fillMaxSize(),
+                            verticalArrangement = Arrangement.Top
+                        ) {
+                            Text(
+                                text = "클리어 골드",
+                                fontSize = 10.sp,
+                                color = Color.LightGray
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                if (tradeableGold > 0) {
+                                    Text(
+                                        text = "유통 ${tradeableGold.formatWithCommas()}G",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFFD54F),
+                                        maxLines = 1
+                                    )
+                                }
+                                if (boundGold > 0) {
+                                    Text(
+                                        text = "귀속 ${boundGold.formatWithCommas()}G",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFD1C4E9),
+                                        maxLines = 1
+                                    )
+                                }
+                                if (tradeableGold == 0 && boundGold == 0) {
+                                    Text(
+                                        text = "0G",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFFD54F),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 재료 리스트 (좌우 양끝 정렬, 클리어 메달 최하단 배치)
+                    RewardVerticalList(bundle = clearReward, isClear = true, vm = vm)
+                }
+
+                // 가운데 세로 구분선
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(Color.White.copy(alpha = 0.1f))
+                )
+
+                // 2. 우측 컬럼: [더보기 보상]
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
-                        text = "더보기: -${seeMoreCost.formatWithCommas()}G",
-                        fontSize = 11.sp,
+                        text = "[더보기 보상]",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
                         color = Color.LightGray
                     )
+
+                    // 더보기 골드(비용) 강조 박스 (height = 58.dp, label top, amount centered)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(58.dp),
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color(0xFFFF6B6B).copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.4f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                .fillMaxSize(),
+                            verticalArrangement = Arrangement.Top
+                        ) {
+                            Text(
+                                text = "더보기 비용",
+                                fontSize = 10.sp,
+                                color = Color.LightGray
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "-${seeMoreCost.formatWithCommas()}G",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFFF8A80),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
+                    // 재료 리스트 (좌우 양끝 정렬, 클리어 메달 최하단 배치)
+                    RewardVerticalList(bundle = seeMoreReward, isClear = false, vm = vm)
                 }
             }
 
-            Divider(color = Color.White.copy(alpha = 0.08f))
-
-            RewardRow(label = "[클리어 보상]", bundle = clearReward)
-            RewardRow(label = "[더보기 보상]", bundle = seeMoreReward)
-
+            // 특별 드랍 (FlowRow 칩 형태)
             if (specialDrops.isNotEmpty()) {
-                Row(
+                Spacer(modifier = Modifier.height(2.dp))
+                Divider(color = Color.White.copy(alpha = 0.08f))
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(text = "• 특별 드랍:", fontSize = 11.sp, color = Color(0xFF64B5F6), fontWeight = FontWeight.SemiBold)
-                    Text(text = specialDrops.joinToString(", "), fontSize = 11.sp, color = Color.White)
+                    Text(
+                        text = "특별 드랍",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64B5F6),
+                        fontWeight = FontWeight.Bold
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        specialDrops.forEach { drop ->
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFF64B5F6).copy(alpha = 0.15f),
+                                border = BorderStroke(1.dp, Color(0xFF64B5F6).copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    text = drop,
+                                    fontSize = 10.sp,
+                                    color = Color(0xFF64B5F6),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -374,33 +747,54 @@ private fun PhaseRewardCard(
 }
 
 @Composable
-private fun RewardRow(
-    label: String,
-    bundle: RewardBundle
+private fun RewardVerticalList(
+    bundle: RewardBundle,
+    isClear: Boolean,
+    vm: RaidRewardVM
 ) {
-    val items = mutableListOf<String>()
-    if (bundle.destructionStone > 0) items.add("파괴석 ${bundle.destructionStone}")
-    if (bundle.guardianStone > 0) items.add("수호석 ${bundle.guardianStone}")
-    if (bundle.coreCount > 0) items.add("${bundle.coreLabel} ${bundle.coreCount}")
-    if (bundle.gearCount > 0) items.add("${bundle.gearLabel} ${bundle.gearCount}")
-    if (bundle.clearMedal > 0) items.add("메달 ${bundle.clearMedal}")
-    if (bundle.extraItems.isNotEmpty()) items.addAll(bundle.extraItems)
+    val items = mutableListOf<Pair<String, String>>()
+    if (bundle.destructionStone > 0) items.add(Pair("파괴석", "${bundle.destructionStone}개"))
+    if (bundle.guardianStone > 0) items.add(Pair("수호석", "${bundle.guardianStone}개"))
+    if (bundle.coreCount > 0) items.add(Pair(bundle.coreLabel, "${bundle.coreCount}개"))
+    if (bundle.gearCount > 0) items.add(Pair(bundle.gearLabel, "${bundle.gearCount}개"))
+    bundle.extraItems.forEach { extra ->
+        val tokens = extra.trim().split(" ")
+        if (tokens.size >= 2) {
+            val count = tokens.last()
+            val name = tokens.dropLast(1).joinToString(" ")
+            items.add(Pair(name, count))
+        } else {
+            items.add(Pair(extra, ""))
+        }
+    }
+    if (isClear && bundle.clearMedal > 0) items.add(Pair("클리어 메달", "${bundle.clearMedal}개"))
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            color = if (label.contains("클리어")) Color(0xFFFFD54F) else Color.LightGray,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = items.joinToString(" · "),
-            fontSize = 11.sp,
-            color = Color.White
-        )
+        items.forEach { (name, count) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = buildAnnotatedString {
+                        append("· ")
+                        append(vm.getColoredRewardName(name))
+                    },
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = count,
+                    fontSize = 11.sp,
+                    color = Color(0xFFFFD54F),
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
