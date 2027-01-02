@@ -197,7 +197,7 @@ fun RaidRewardDialog(
                 }
             }
 
-            // 4. 관문별 보상 리스트 (좌우 분할 비교 레이아웃)
+            // 4. 관문별 보상 리스트 + 전 관문 보상 총합 요약 (함께 스크롤되는 LazyColumn 내부)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -216,198 +216,199 @@ fun RaidRewardDialog(
                         vm = vm
                     )
                 }
-            }
 
-            // 5. 하단 전 관문 보상 총합 요약 (좌·우 2열 비교 개편)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0xFF252A34),
-                border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "전 관문 보상 총합 요약",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFD54F)
-                    )
-
-                    Divider(color = Color.White.copy(alpha = 0.08f))
-
-                    // 좌우 2열 비교 레이아웃
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF252A34),
+                        border = BorderStroke(1.5.dp, Color(0xFF81C784).copy(alpha = 0.7f))
                     ) {
-                        val sum = uiState.summary
-
-                        // 1. 좌측 컬럼: [기본 클리어 총합]
                         Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "[기본 클리어 총합]",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFFD54F)
+                                text = "총 합계",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
                             )
 
-                            // 총 클리어 골드 강조 박스 (height = 58.dp, label top, amount centered)
-                            Surface(
+                            Divider(color = Color.White.copy(alpha = 0.08f))
+
+                            // 좌우 2열 비교 레이아웃
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(58.dp),
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFFFFD54F).copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
+                                    .height(IntrinsicSize.Max),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
                             ) {
+                                val sum = uiState.summary
+
+                                // 1. 좌측 컬럼: [기본 클리어 총합]
                                 Column(
                                     modifier = Modifier
-                                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                                        .fillMaxSize(),
-                                    verticalArrangement = Arrangement.Top
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(text = "총 클리어 골드", fontSize = 10.sp, color = Color.LightGray)
-                                    Column(
+                                    Text(
+                                        text = "[기본 클리어 총합]",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFFD54F)
+                                    )
+
+                                    // 총 클리어 골드 강조 박스 (height = 58.dp 적용)
+                                    Surface(
                                         modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        verticalArrangement = Arrangement.Center
+                                            .fillMaxWidth()
+                                            .height(58.dp),
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = Color(0xFFFFD54F).copy(alpha = 0.15f),
+                                        border = BorderStroke(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f))
                                     ) {
-                                        if (sum.totalClearTradeableGold > 0) {
-                                            Text(text = "유통 ${sum.totalClearTradeableGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
-                                        }
-                                        if (sum.totalClearBoundGold > 0) {
-                                            Text(text = "귀속 ${sum.totalClearBoundGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD1C4E9), maxLines = 1)
-                                        }
-                                        if (sum.totalClearTradeableGold == 0 && sum.totalClearBoundGold == 0) {
-                                            Text(text = "0G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                        Column(
+                                            modifier = Modifier
+                                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                                .fillMaxSize(),
+                                            verticalArrangement = Arrangement.Top
+                                        ) {
+                                            Text(text = "총 클리어 골드", fontSize = 10.sp, color = Color.LightGray)
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth(),
+                                                verticalArrangement = Arrangement.Center
+                                            ) {
+                                                if (sum.totalClearTradeableGold > 0) {
+                                                    Text(text = "유통 ${sum.totalClearTradeableGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                                }
+                                                if (sum.totalClearBoundGold > 0) {
+                                                    Text(text = "귀속 ${sum.totalClearBoundGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD1C4E9), maxLines = 1)
+                                                }
+                                                if (sum.totalClearTradeableGold == 0 && sum.totalClearBoundGold == 0) {
+                                                    Text(text = "0G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                                }
+                                            }
                                         }
                                     }
+
+                                    // 재료 양끝 정렬 리스트 (클리어 메달 최하단 배치)
+                                    SummaryRow(name = "파괴석", count = "${sum.totalClearDestruction.formatWithCommas()}개", vm = vm)
+                                    SummaryRow(name = "수호석", count = "${sum.totalClearGuardian.formatWithCommas()}개", vm = vm)
+
+                                    if (sum.clearCores.isNotEmpty()) {
+                                        sum.clearCores.forEach { (label, count) ->
+                                            SummaryRow(name = label, count = "${count.formatWithCommas()}개", vm = vm)
+                                        }
+                                    }
+                                    if (sum.clearGears.isNotEmpty()) {
+                                        sum.clearGears.forEach { (label, count) ->
+                                            SummaryRow(name = label, count = "${count.formatWithCommas()}개", vm = vm)
+                                        }
+                                    }
+                                    if (sum.clearExtraItems.isNotEmpty()) {
+                                        sum.clearExtraItems.forEach { (item, count) ->
+                                            SummaryRow(name = item, count = "${count}개", vm = vm)
+                                        }
+                                    }
+                                    if (sum.totalMedal > 0) {
+                                        SummaryRow(name = "클리어 메달", count = "${sum.totalMedal.formatWithCommas()}개", vm = vm)
+                                    }
                                 }
-                            }
 
-                            // 재료 양끝 정렬 리스트 (클리어 메달 최하단 배치)
-                            SummaryRow(name = "파괴석", count = "${sum.totalClearDestruction.formatWithCommas()}개", vm = vm)
-                            SummaryRow(name = "수호석", count = "${sum.totalClearGuardian.formatWithCommas()}개", vm = vm)
+                                // 가운데 세로 구분선
+                                Box(
+                                    modifier = Modifier
+                                        .width(1.dp)
+                                        .fillMaxHeight()
+                                        .background(Color.White.copy(alpha = 0.1f))
+                                )
 
-                            if (sum.clearCores.isNotEmpty()) {
-                                sum.clearCores.forEach { (label, count) ->
-                                    SummaryRow(name = label, count = "${count.formatWithCommas()}개", vm = vm)
-                                }
-                            }
-                            if (sum.clearGears.isNotEmpty()) {
-                                sum.clearGears.forEach { (label, count) ->
-                                    SummaryRow(name = label, count = "${count.formatWithCommas()}개", vm = vm)
-                                }
-                            }
-                            if (sum.clearExtraItems.isNotEmpty()) {
-                                sum.clearExtraItems.forEach { (item, count) ->
-                                    SummaryRow(name = item, count = "${count}개", vm = vm)
-                                }
-                            }
-                            if (sum.totalMedal > 0) {
-                                SummaryRow(name = "클리어 메달", count = "${sum.totalMedal.formatWithCommas()}개", vm = vm)
-                            }
-                        }
-
-                        // 가운데 세로 구분선
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .fillMaxHeight()
-                                .background(Color.White.copy(alpha = 0.1f))
-                        )
-
-                        // 2. 우측 컬럼: [더보기 포함 총합]
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "[더보기 포함 총합]",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF64B5F6)
-                            )
-
-                            // 순수 획득 골드 강조 박스 (height = 58.dp, label top, amount centered)
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(58.dp),
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFFFF6B6B).copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.4f))
-                            ) {
+                                // 2. 우측 컬럼: [더보기 포함 총합]
                                 Column(
                                     modifier = Modifier
-                                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                                        .fillMaxSize(),
-                                    verticalArrangement = Arrangement.Top
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(text = "순수 획득 골드 (더보기 -${sum.totalSeeMoreCost.formatWithCommas()}G)", fontSize = 9.sp, color = Color.LightGray)
-                                    Column(
+                                    Text(
+                                        text = "[더보기 포함 총합]",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF64B5F6)
+                                    )
+
+                                    // 순수 획득 골드 강조 박스 (height = 58.dp 적용)
+                                    Surface(
                                         modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                        verticalArrangement = Arrangement.Center
+                                            .fillMaxWidth()
+                                            .height(58.dp),
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = Color(0xFFFF6B6B).copy(alpha = 0.15f),
+                                        border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.4f))
                                     ) {
-                                        if (sum.netTradeableGold > 0) {
-                                            Text(text = "유통 ${sum.netTradeableGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
-                                        }
-                                        if (sum.netBoundGold > 0) {
-                                            Text(text = "귀속 ${sum.netBoundGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD1C4E9), maxLines = 1)
-                                        }
-                                        if (sum.netTradeableGold == 0 && sum.netBoundGold == 0) {
-                                            Text(text = "0G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                        Column(
+                                            modifier = Modifier
+                                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                                .fillMaxSize(),
+                                            verticalArrangement = Arrangement.Top
+                                        ) {
+                                            Text(text = "순수 획득 골드 (더보기 -${sum.totalSeeMoreCost.formatWithCommas()}G)", fontSize = 9.sp, color = Color.LightGray)
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth(),
+                                                verticalArrangement = Arrangement.Center
+                                            ) {
+                                                if (sum.netTradeableGold > 0) {
+                                                    Text(text = "유통 ${sum.netTradeableGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                                }
+                                                if (sum.netBoundGold > 0) {
+                                                    Text(text = "귀속 ${sum.netBoundGold.formatWithCommas()}G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFD1C4E9), maxLines = 1)
+                                                }
+                                                if (sum.netTradeableGold == 0 && sum.netBoundGold == 0) {
+                                                    Text(text = "0G", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD54F), maxLines = 1)
+                                                }
+                                            }
                                         }
                                     }
-                                }
-                            }
 
-                            // 재료 양끝 정렬 리스트 (클리어 메달 최하단 배치)
-                            SummaryRow(name = "파괴석", count = "총 ${(sum.totalClearDestruction + sum.totalSeeMoreDestruction).formatWithCommas()}개", vm = vm)
-                            SummaryRow(name = "수호석", count = "총 ${(sum.totalClearGuardian + sum.totalSeeMoreGuardian).formatWithCommas()}개", vm = vm)
+                                    // 재료 양끝 정렬 리스트 (클리어 메달 최하단 배치)
+                                    SummaryRow(name = "파괴석", count = "총 ${(sum.totalClearDestruction + sum.totalSeeMoreDestruction).formatWithCommas()}개", vm = vm)
+                                    SummaryRow(name = "수호석", count = "총 ${(sum.totalClearGuardian + sum.totalSeeMoreGuardian).formatWithCommas()}개", vm = vm)
 
-                            if (sum.clearCores.isNotEmpty() || sum.seeMoreCores.isNotEmpty()) {
-                                val allCoreKeys = (sum.clearCores.keys + sum.seeMoreCores.keys).distinct()
-                                allCoreKeys.forEach { label ->
-                                    val c = sum.clearCores[label] ?: 0
-                                    val s = sum.seeMoreCores[label] ?: 0
-                                    SummaryRow(name = label, count = "총 ${c + s}개", vm = vm)
+                                    if (sum.clearCores.isNotEmpty() || sum.seeMoreCores.isNotEmpty()) {
+                                        val allCoreKeys = (sum.clearCores.keys + sum.seeMoreCores.keys).distinct()
+                                        allCoreKeys.forEach { label ->
+                                            val c = sum.clearCores[label] ?: 0
+                                            val s = sum.seeMoreCores[label] ?: 0
+                                            SummaryRow(name = label, count = "총 ${c + s}개", vm = vm)
+                                        }
+                                    }
+                                    if (sum.clearGears.isNotEmpty() || sum.seeMoreGears.isNotEmpty()) {
+                                        val allGearKeys = (sum.clearGears.keys + sum.seeMoreGears.keys).distinct()
+                                        allGearKeys.forEach { label ->
+                                            val c = sum.clearGears[label] ?: 0
+                                            val s = sum.seeMoreGears[label] ?: 0
+                                            SummaryRow(name = label, count = "총 ${c + s}개", vm = vm)
+                                        }
+                                    }
+                                    if (sum.clearExtraItems.isNotEmpty() || sum.seeMoreExtraItems.isNotEmpty()) {
+                                        val allExtraKeys = (sum.clearExtraItems.keys + sum.seeMoreExtraItems.keys).distinct()
+                                        allExtraKeys.forEach { extraKey ->
+                                            val c = sum.clearExtraItems[extraKey] ?: 0
+                                            val s = sum.seeMoreExtraItems[extraKey] ?: 0
+                                            SummaryRow(name = extraKey, count = "총 ${c + s}개", vm = vm)
+                                        }
+                                    }
+                                    if (sum.totalMedal > 0) {
+                                        SummaryRow(name = "클리어 메달", count = "${sum.totalMedal.formatWithCommas()}개", vm = vm)
+                                    }
                                 }
-                            }
-                            if (sum.clearGears.isNotEmpty() || sum.seeMoreGears.isNotEmpty()) {
-                                val allGearKeys = (sum.clearGears.keys + sum.seeMoreGears.keys).distinct()
-                                allGearKeys.forEach { label ->
-                                    val c = sum.clearGears[label] ?: 0
-                                    val s = sum.seeMoreGears[label] ?: 0
-                                    SummaryRow(name = label, count = "총 ${c + s}개", vm = vm)
-                                }
-                            }
-                            if (sum.clearExtraItems.isNotEmpty() || sum.seeMoreExtraItems.isNotEmpty()) {
-                                val allExtraKeys = (sum.clearExtraItems.keys + sum.seeMoreExtraItems.keys).distinct()
-                                allExtraKeys.forEach { extraKey ->
-                                    val c = sum.clearExtraItems[extraKey] ?: 0
-                                    val s = sum.seeMoreExtraItems[extraKey] ?: 0
-                                    SummaryRow(name = extraKey, count = "총 ${c + s}개", vm = vm)
-                                }
-                            }
-                            if (sum.totalMedal > 0) {
-                                SummaryRow(name = "클리어 메달", count = "${sum.totalMedal.formatWithCommas()}개", vm = vm)
                             }
                         }
                     }
