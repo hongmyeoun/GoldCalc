@@ -58,6 +58,7 @@ fun Shadow(viewModel: ShadowRaidVM, adVM: AbyssDungeonVM, eventVM: EventRaidVM) 
             bossImg = R.drawable.shadow_serca,
             isRotated = sercaRoatated,
             rotaR = sercaRotaR,
+            raidName = serca.name,
             onClick = { sercaRoatated = !sercaRoatated },
             phaseCard = {
                 TwoPhase(
@@ -134,6 +135,7 @@ fun Shadow(viewModel: ShadowRaidVM, adVM: AbyssDungeonVM, eventVM: EventRaidVM) 
             bossImg = R.drawable.shadow_belgardin,
             isRotated = belgardinRoatated,
             rotaR = belgardinRotaR,
+            raidName = belgardin.name,
             onClick = { belgardinRoatated = !belgardinRoatated },
             phaseCard = {
                 TwoPhase(

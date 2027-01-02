@@ -44,6 +44,7 @@ fun AbyssDungeon(viewModel: AbyssDungeonVM, sdVM: ShadowRaidVM, eventVM: EventRa
             bossImg = R.drawable.abyss_dungeon_cathedral,
             isRotated = cathedralRotated,
             rotaR = cathedralRotaR,
+            raidName = cathedral.name,
             onClick = { cathedralRotated = !cathedralRotated },
             phaseCard = {
                 TwoPhase(

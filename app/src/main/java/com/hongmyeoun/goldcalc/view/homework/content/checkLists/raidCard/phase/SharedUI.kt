@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
@@ -66,7 +67,7 @@ fun BossCard(
     boundTotal: Int,
     isCompanionMode: Boolean = false,
     onCompanionModeClicked: () -> Unit = {},
-    phaseGoldTextUI: @Composable () -> Unit,
+    phaseGoldTextUI: @Composable (onInfoClicked: () -> Unit) -> Unit,
     phaseCheckUI: @Composable () -> Unit,
 ) {
     var showRewardDialog by remember { mutableStateOf(false) }
@@ -86,42 +87,23 @@ fun BossCard(
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Box(
+            GlideImage(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .weight(1f)
-            ) {
-                GlideImage(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentScale = ContentScale.Crop,
-                    model = raidBossImg,
-                    contentDescription = "보스 아이콘"
-                )
-                if (hasRewardInfo) {
-                    IconButton(
-                        onClick = { showRewardDialog = true },
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(6.dp)
-                            .size(28.dp)
-                            .background(Color.Black.copy(alpha = 0.65f), CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = "레이드 클리어 보상 정보",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
+                    .weight(1f),
+                contentScale = ContentScale.Crop,
+                model = raidBossImg,
+                contentDescription = "보스 아이콘"
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 16.dp, end = 8.dp, top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                phaseGoldTextUI()
+                phaseGoldTextUI {
+                    if (hasRewardInfo) showRewardDialog = true
+                }
 
                 TotalGoldText(tradeableTotal = tradeableTotal, boundTotal = boundTotal)
             }
@@ -139,6 +121,91 @@ fun BossCard(
         )
     }
 }
+
+
+//@OptIn(ExperimentalGlideComposeApi::class)
+//@Composable
+//fun BossCard(
+//    rotaR: Float,
+//    raidName: String = "",
+//    raidBossImg: Int,
+//    tradeableTotal: Int,
+//    boundTotal: Int,
+//    isCompanionMode: Boolean = false,
+//    onCompanionModeClicked: () -> Unit = {},
+//    phaseGoldTextUI: @Composable () -> Unit,
+//    phaseCheckUI: @Composable () -> Unit,
+//) {
+//    var showRewardDialog by remember { mutableStateOf(false) }
+//    val hasRewardInfo = RaidClearRewardData.data.containsKey(raidName)
+//
+//    Column(
+//        modifier = Modifier
+//            .padding(12.dp)
+//            .graphicsLayer {
+//                rotationY = rotaR
+//                cameraDistance = 8 * density
+//            }
+//    ) {
+//        Row(
+//            modifier = Modifier
+//                .fillMaxWidth()
+//                .padding(vertical = 4.dp),
+//            verticalAlignment = Alignment.Top
+//        ) {
+//            Box(
+//                modifier = Modifier
+//                    .clip(RoundedCornerShape(16.dp))
+//                    .weight(1f)
+//            ) {
+//                GlideImage(
+//                    modifier = Modifier.fillMaxWidth(),
+//                    contentScale = ContentScale.Crop,
+//                    model = raidBossImg,
+//                    contentDescription = "보스 아이콘"
+//                )
+//                if (hasRewardInfo) {
+//                    IconButton(
+//                        onClick = { showRewardDialog = true },
+//                        modifier = Modifier
+//                            .align(Alignment.TopStart)
+//                            .padding(6.dp)
+//                            .size(28.dp)
+//                            .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+//                    ) {
+//                        Icon(
+//                            imageVector = Icons.Outlined.Info,
+//                            contentDescription = "레이드 클리어 보상 정보",
+//                            tint = Color.White,
+//                            modifier = Modifier.size(18.dp)
+//                        )
+//                    }
+//                }
+//            }
+//            Column(
+//                modifier = Modifier
+//                    .weight(1f)
+//                    .padding(start = 16.dp, end = 8.dp, top = 8.dp),
+//                horizontalAlignment = Alignment.CenterHorizontally
+//            ) {
+//                phaseGoldTextUI()
+//
+//                TotalGoldText(tradeableTotal = tradeableTotal, boundTotal = boundTotal)
+//            }
+//        }
+//
+//        phaseCheckUI()
+//    }
+//
+//    if (showRewardDialog && hasRewardInfo) {
+//        RaidRewardDialog(
+//            raidName = raidName,
+//            raidBossImg = raidBossImg,
+//            initialCompanionMode = isCompanionMode,
+//            onDismiss = { showRewardDialog = false }
+//        )
+//    }
+//}
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -215,19 +282,38 @@ private fun RaidNameText(
     isCompanionMode: Boolean = false,
     onCompanionModeClicked: () -> Unit = {},
     isGoldCheck: Boolean = false,
-    onGoldCheckChanged: (Boolean) -> Unit = {}
+    onGoldCheckChanged: (Boolean) -> Unit = {},
+    onInfoClicked: () -> Unit = {}
 ) {
+    val hasRewardInfo = RaidClearRewardData.data.containsKey(name)
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = name,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            maxLines = 1
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = name,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1
+            )
+            if (hasRewardInfo) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = "레이드 클리어 보상 정보",
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .noRippleClickable { onInfoClicked() }
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -367,6 +453,7 @@ fun OneGoldText(
     onCompanionModeClicked: () -> Unit = {},
     isGoldCheck: Boolean = false,
     onGoldCheckChanged: (Boolean) -> Unit = {},
+    onInfoClicked: () -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int
 ) {
@@ -375,7 +462,8 @@ fun OneGoldText(
         isCompanionMode = isCompanionMode,
         onCompanionModeClicked = onCompanionModeClicked,
         isGoldCheck = isGoldCheck,
-        onGoldCheckChanged = onGoldCheckChanged
+        onGoldCheckChanged = onGoldCheckChanged,
+        onInfoClicked = onInfoClicked,
     )
     BaseGoldText(
         phase = Homework.PHASE_ONE_NUM,
@@ -391,6 +479,7 @@ fun TwoGoldText(
     onCompanionModeClicked: () -> Unit = {},
     isGoldCheck: Boolean = false,
     onGoldCheckChanged: (Boolean) -> Unit = {},
+    onInfoClicked: () -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int,
     phaseTwoTradeable: Int,
@@ -401,7 +490,8 @@ fun TwoGoldText(
         isCompanionMode = isCompanionMode,
         onCompanionModeClicked = onCompanionModeClicked,
         isGoldCheck = isGoldCheck,
-        onGoldCheckChanged = onGoldCheckChanged
+        onGoldCheckChanged = onGoldCheckChanged,
+        onInfoClicked = onInfoClicked,
     )
     BaseGoldText(
         phase = Homework.PHASE_ONE_NUM,
@@ -423,6 +513,7 @@ fun ThreeGoldText(
     onCompanionModeClicked: () -> Unit = {},
     isGoldCheck: Boolean = false,
     onGoldCheckChanged: (Boolean) -> Unit = {},
+    onInfoClicked: () -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int,
     phaseTwoTradeable: Int,
@@ -436,6 +527,7 @@ fun ThreeGoldText(
         onCompanionModeClicked = onCompanionModeClicked,
         isGoldCheck = isGoldCheck,
         onGoldCheckChanged = onGoldCheckChanged,
+        onInfoClicked = onInfoClicked,
         phaseOneTradeable = phaseOneTradeable,
         phaseOneBound = phaseOneBound,
         phaseTwoTradeable = phaseTwoTradeable,
@@ -455,6 +547,7 @@ fun FourGoldText(
     onCompanionModeClicked: () -> Unit = {},
     isGoldCheck: Boolean = false,
     onGoldCheckChanged: (Boolean) -> Unit = {},
+    onInfoClicked: () -> Unit = {},
     phaseOneTradeable: Int,
     phaseOneBound: Int,
     phaseTwoTradeable: Int,
@@ -470,6 +563,7 @@ fun FourGoldText(
         onCompanionModeClicked = onCompanionModeClicked,
         isGoldCheck = isGoldCheck,
         onGoldCheckChanged = onGoldCheckChanged,
+        onInfoClicked = onInfoClicked,
         phaseOneTradeable = phaseOneTradeable,
         phaseOneBound = phaseOneBound,
         phaseTwoTradeable = phaseTwoTradeable,

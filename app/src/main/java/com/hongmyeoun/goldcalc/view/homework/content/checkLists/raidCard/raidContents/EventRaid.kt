@@ -41,6 +41,7 @@ fun Event(viewModel: EventRaidVM, adVM: AbyssDungeonVM, sdVM: ShadowRaidVM) {
             bossImg = R.drawable.event,
             isRotated = eventRotated,
             rotaR = eventRotaR,
+            raidName = viewModel.event.name,
             onClick = { eventRotated = !eventRotated },
             phaseCard = {
                 OnePhase(
